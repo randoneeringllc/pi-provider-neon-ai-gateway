@@ -522,7 +522,7 @@ export function missingBaseUrlStream(
 		stopReason: "error",
 		errorMessage:
 			errorMessage ??
-			`Neon AI Gateway base URL not configured. Set ${NEON_AI_GATEWAY_BASE_URL_ENV} or run /login neon.`,
+			`Neon AI Gateway base URL not configured. Set ${NEON_AI_GATEWAY_BASE_URL_ENV} or run /neon-login.`,
 		timestamp: Date.now(),
 	};
 	queueMicrotask(() => {

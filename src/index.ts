@@ -76,7 +76,7 @@ export default function (pi: ExtensionAPI): void {
 	}
 
 	registerNeonCatalogCommand(pi, catalogMode);
-	registerNeonAuthCommands(pi);
+	registerNeonAuthCommands(pi, catalogMode);
 	registerNeonDecisionTool(pi);
 	registerNeonEmbeddingTool(pi);
 	registerNeonCapBlockCommand(pi);

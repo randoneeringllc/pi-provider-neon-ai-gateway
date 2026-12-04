@@ -52,13 +52,13 @@ describe("validateManagementKey", () => {
 
 type AuthCommand = Parameters<ExtensionAPI["registerCommand"]>[1];
 
-async function runAuthCommand(name: string, inputs: (string | undefined)[] = []): Promise<string[]> {
+async function runAuthCommand(name: string, inputs: (string | undefined)[] = [], catalogMode: "preferred" | "all" = "preferred"): Promise<string[]> {
 	const commands = new Map<string, AuthCommand>();
 	authModule.registerNeonAuthCommands({
 		registerCommand: (commandName: string, command: AuthCommand): void => {
 			commands.set(commandName, command);
 		},
-	} as unknown as ExtensionAPI);
+	} as unknown as ExtensionAPI, catalogMode);
 	const command = commands.get(name);
 	if (!command) throw new Error(`Auth command not registered: ${name}`);
 	const notifications: string[] = [];
@@ -231,10 +231,24 @@ describe("auth file shape", () => {
 		expect(text).not.toContain("fake-anthropic-token");
 	});
 
+	it("does not prompt for a missing Gemini credential until all-endpoints mode is active", async () => {
+		writeFileSync(join(tempDir, "auth.json"), JSON.stringify(Object.fromEntries(
+			["neon", "neon-anthropic", "neon-responses"].map((id) => [id, {
+				type: "api_key", key: "fake-token", env: { NEON_AI_GATEWAY_BASE_URL: "https://stored.example" },
+			}]),
+		)));
+		const preferred = (await runAuthCommand("neon-status")).join("\n");
+		expect(preferred).toContain("neon-gemini: not enabled");
+		expect(preferred).not.toContain("Run /neon-login");
+		const all = (await runAuthCommand("neon-status", [], "all")).join("\n");
+		expect(all).toContain("neon-gemini: missing");
+		expect(all).toContain("Run /neon-login");
+	});
+
 	it("status reports all providers configured from the process environment", async () => {
 		vi.stubEnv("NEON_AI_GATEWAY_TOKEN", "fake-process-token");
 		vi.stubEnv("NEON_AI_GATEWAY_BASE_URL", "https://process.example");
-		const text = (await runAuthCommand("neon-status")).join("\n");
+		const text = (await runAuthCommand("neon-status", [], "all")).join("\n");
 		expect(text).toContain("neon: configured");
 		expect(text).toContain("neon-anthropic: configured");
 		expect(text).toContain("neon-responses: configured");

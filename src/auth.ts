@@ -15,9 +15,11 @@ import { mkdir, chmod } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
+import type { CatalogMode } from "./catalog.js";
 import {
 	NEON_AI_GATEWAY_BASE_URL_ENV,
 	NEON_AI_GATEWAY_TOKEN_ENV,
+	NEON_GEMINI_PROVIDER_ID,
 	NEON_PROVIDER_IDS,
 	normalizeNeonBaseUrl,
 } from "./config.js";
@@ -87,7 +89,7 @@ export async function writeAuthFile(data: AuthFileShape): Promise<void> {
 	await chmod(path, 0o600).catch(() => undefined);
 }
 
-export function registerNeonAuthCommands(pi: ExtensionAPI): void {
+export function registerNeonAuthCommands(pi: ExtensionAPI, catalogMode: CatalogMode = "preferred"): void {
 	pi.registerCommand("neon-login", {
 		description: "Configure Neon AI Gateway token and branch base URL",
 		handler: async (_args, ctx) => {
@@ -221,15 +223,18 @@ export function registerNeonAuthCommands(pi: ExtensionAPI): void {
 				const env = isRecord(credential?.env) ? credential.env : undefined;
 				return {
 					id: providerId,
+					enabled: providerId !== NEON_GEMINI_PROVIDER_ID || catalogMode === "all",
 					configured: !!(credential?.key || process.env[NEON_AI_GATEWAY_TOKEN_ENV]) &&
 						!!(env?.[NEON_AI_GATEWAY_BASE_URL_ENV] || fromEnv),
 				};
 			});
-			const allConfigured = providerStatuses.every((provider) => provider.configured);
+			const allConfigured = providerStatuses.every((provider) => !provider.enabled || provider.configured);
 			ctx.ui.notify(
 				[
 					`Neon AI Gateway status:`,
-					...providerStatuses.map((provider) => `  ${provider.id}: ${provider.configured ? "configured" : "missing"}`),
+					...providerStatuses.map(({ id, enabled, configured }) =>
+						`  ${id}: ${!enabled ? "not enabled" : configured ? "configured" : "missing"}`,
+					),
 					`  Token: ${hasToken ? "configured" : "missing"}`,
 					`  Base URL: ${resolvedBaseUrl ?? "(not set)"}`,
 					`  Source: ${storedBaseUrl ? "auth.json" : fromEnv ? "environment" : "(none)"}`,

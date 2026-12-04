@@ -5,6 +5,7 @@ import { NEON_MODELS } from "./models.js";
 import { missingBaseUrlStream } from "./stream.js";
 
 const GEMINI_MODEL_IDS = new Set(["gemini-4-argon", "gemini-4-carbon"]);
+const GOOGLE_BACKEND_FLAGS = ["GOOGLE_GENAI_USE_ENTERPRISE", "GOOGLE_GENAI_USE_VERTEXAI"] as const;
 
 export const GEMINI_MODELS: Model<"google-generative-ai">[] = NEON_MODELS
 	.filter((model) => GEMINI_MODEL_IDS.has(model.id))
@@ -34,6 +35,11 @@ export function streamNeonGemini(
 	if (model.api !== "google-generative-ai") {
 		throw new Error(`streamNeonGemini expects google-generative-ai, got ${model.api}`);
 	}
+	// The SDK uses the first defined flag to select the backend, and Pi cannot override it.
+	const backendFlag = GOOGLE_BACKEND_FLAGS.find((key) => process.env[key] !== undefined);
+	if (backendFlag && process.env[backendFlag]?.trim().toLowerCase() === "true") {
+		return missingBaseUrlStream(model, `Unset ${backendFlag} before using neon-gemini. Neon requires the Gemini Developer API, not Vertex AI.`);
+	}
 	let baseUrl: string | undefined;
 	try {
 		baseUrl = resolveNeonGeminiBaseUrl({ processEnv: process.env, credentialEnv: options?.env });
@@ -55,7 +61,8 @@ export function streamNeonGemini(
 			headers: { ...headers, Authorization: `Bearer ${token}` },
 			onPayload: async (payload, resolvedModel) => {
 				const normalized = omitDisabledThinking(payload);
-				return await options?.onPayload?.(normalized, resolvedModel) ?? normalized;
+				const override = await options?.onPayload?.(normalized, resolvedModel);
+				return override === undefined ? normalized : override;
 			},
 		});
 }

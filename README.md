@@ -276,7 +276,7 @@ Sourced from [neon.com/models.json](https://neon.com/models.json). The catalog a
 Generated model costs include published context-length tiers, so pi uses the higher rate when input tokens, including cache tokens, exceed the model's threshold.
 These remain estimates: missing cache rates fall back to the base rate, and GPT-5.5 Pro uses its input rate for cache reads because OpenAI publishes no cache discount.
 
-The `neon` provider uses Chat Completions; `neon-anthropic` uses native Anthropic Messages; `neon-responses` uses the OpenAI Responses API at `/openai/v1/responses`.
+The `neon` provider uses Chat Completions; `neon-anthropic` uses native Anthropic Messages; `neon-responses` uses `/openai/v1/responses`; `neon-gemini` uses `/gemini/v1beta` in all-endpoints mode.
 `gpt-5-3-codex` and `gpt-5-5-pro` require the Responses endpoint, so they are exposed only on `neon-responses` ([Neon endpoint guidance](https://neon.com/docs/ai-gateway/models#which-endpoint-to-use)).
 `neon-responses` also exposes GPT-5, GPT-5 Mini and Nano, GPT-5.1, GPT-5.2, GPT-5.4 and its Mini and Nano variants, GPT-5.5, and GPT-5.6 Luna, Sol, and Terra.
 These shared models remain available on chat completions in `/neon-catalog all` mode.
@@ -307,10 +307,13 @@ Normal text stops and truncation stay unchanged.
 Gemini 4 Argon and Carbon use their default thinking behavior: the chat gateway rejects `reasoning_effort`, so the extension omits it.
 Pi's thinking selection does not control Gemini 4 reasoning depth on this endpoint.
 
-To use [native Gemini](https://neon.com/docs/ai-gateway/gemini) with Gemini 4 Argon or Carbon, run `/neon-catalog all`, then `/reload`, and pick the model under `neon-gemini`.
-The native route supports temperature and thinking levels, while Pi thinking off leaves the model's default thinking behavior in place.
-The Google SDK adapter does not expose HTTP response headers to `/neon-limits`.
 Carbon cost estimates use Neon's published rates per million tokens: $4 input, $20 output, and $0.20 cached input.
+
+To use [native Gemini](https://neon.com/docs/ai-gateway/gemini) with Gemini 4 Argon or Carbon, run `/neon-catalog all`, then `/reload`, and pick `neon-gemini`.
+Use Pi with pi-ai 1.3.0 or later for Gemini 4 thinking levels.
+The native route supports temperature and thinking levels, while Pi thinking off keeps the model's default thinking behavior.
+If `GOOGLE_GENAI_USE_ENTERPRISE` or `GOOGLE_GENAI_USE_VERTEXAI` selects Vertex AI, unset the flag before using this route.
+The Google SDK adapter does not expose HTTP response headers to `/neon-limits`.
 
 Newer Claude models on `neon-anthropic` use these native thinking modes:
 

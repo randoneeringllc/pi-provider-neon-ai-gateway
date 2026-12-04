@@ -14,7 +14,10 @@ function captureRequest(): Request[] {
 	return requests;
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+	vi.unstubAllGlobals();
+	vi.unstubAllEnvs();
+});
 
 describe("native Neon Gemini", () => {
 	it("registers only the documented Gemini 4 models with native controls", () => {
@@ -45,6 +48,18 @@ describe("native Neon Gemini", () => {
 			apiKey: "$NEON_AI_GATEWAY_TOKEN", env: { NEON_AI_GATEWAY_BASE_URL: baseUrl },
 		}).result();
 		expect(result).toMatchObject({ stopReason: "error", errorMessage: expect.stringContaining("token not configured") });
+		expect(requests).toHaveLength(0);
+	});
+
+	it.each(["GOOGLE_GENAI_USE_ENTERPRISE", "GOOGLE_GENAI_USE_VERTEXAI"])("blocks %s before routing to the wrong backend", async (flag) => {
+		vi.stubEnv("GOOGLE_GENAI_USE_ENTERPRISE", undefined);
+		vi.stubEnv("GOOGLE_GENAI_USE_VERTEXAI", undefined);
+		vi.stubEnv(flag, " TRUE ");
+		const requests = captureRequest();
+		const result = await streamNeonGemini(GEMINI_MODELS[0]!, context, {
+			apiKey: "fake-neon-token", env: { NEON_AI_GATEWAY_BASE_URL: baseUrl },
+		}).result();
+		expect(result).toMatchObject({ stopReason: "error", errorMessage: expect.stringContaining(`Unset ${flag}`) });
 		expect(requests).toHaveLength(0);
 	});
 
