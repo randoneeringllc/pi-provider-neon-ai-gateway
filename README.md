@@ -286,10 +286,9 @@ These shared models remain available on chat completions in `/neon-catalog all` 
 
 - **Anthropic**: claude-fable-5, claude-fable-5-1, claude-fable-5-2, claude-haiku-4-5, claude-haiku-5-5, claude-opus-4-1, claude-opus-4-5, claude-opus-4-6, claude-opus-4-7, claude-opus-4-8, claude-opus-5, claude-opus-5-5, claude-sonnet-4-5, claude-sonnet-4-6, claude-sonnet-5, claude-sonnet-5-5
 - **OpenAI**: gpt-5, gpt-5-mini, gpt-5-nano, gpt-5-1, gpt-5-2, gpt-5-4, gpt-5-4-mini, gpt-5-4-nano, gpt-5-5, gpt-5-6-luna, gpt-5-6-sol, gpt-5-6-terra, gpt-6-1-sol, gpt-6-1-terra, gpt-6-astra, gpt-6-luna, gpt-6-sol, gpt-oss-120b, gpt-oss-20b; plus `gpt-5-3-codex` and `gpt-5-5-pro` on `neon-responses`
-- **Google**: gemini-3-1-flash-lite, gemini-3-1-pro, gemini-3-5-flash, gemini-3-5-flash-lite, gemini-3-6-flash, gemini-3-7-flash, gemini-3-8-flash, gemini-3-flash, gemini-4-argon, gemini-4-carbon, gemma-3-12b
+- **Google**: gemini-3-1-flash-lite, gemini-3-1-pro, gemini-3-5-flash, gemini-3-5-flash-lite, gemini-3-6-flash, gemini-3-7-flash, gemini-3-8-flash, gemini-3-flash, gemini-4-argon, gemini-4-carbon, gemini-4-hydrogen, gemini-4-neon, gemma-3-12b
 - **Meta**: llama-4-maverick, meta-llama-3-1-8b-instruct, meta-llama-3-3-70b-instruct
 - **xAI**: grok-4-6, grok-4-7
-- **DeepSeek**: deepseek-v4-1-flash
 - **Moonshot**: kimi-k3, kimi-k3-1-pro
 - **Alibaba**: qwen3-next-80b-a3b-instruct, qwen35-122b-a10b
 - **ZhipuAI**: glm-5-2, glm-5-3, glm-5-3-flash
@@ -306,8 +305,10 @@ All catalog models are available on every Neon plan, including Free, with prepai
 Gemini 3 streaming omits the rejected `stream_options` field.
 Gemini 3 and 4 tool calls keep their opaque [thought signatures](https://ai.google.dev/gemini-api/docs/generate-content/thought-signatures) through saved history and replay, and a final `stop` becomes `tool_calls` only when that choice emitted tools.
 Normal text stops and truncation stay unchanged.
-Gemini 4 Argon and Carbon use their default thinking behavior: the chat gateway rejects `reasoning_effort`, so the extension omits it.
+The extension omits `reasoning_effort` for Gemini 4 chat requests, so these models use their default thinking behavior.
 Pi's thinking selection does not control Gemini 4 reasoning depth on this endpoint.
+Gemini 4 Hydrogen has a published input limit of 983,040 tokens and a $0 token rate, so it adds nothing to local spend estimates.
+For long Hydrogen sessions, set `compaction.models["neon/gemini-4-hydrogen"].reserveTokens` to at least `65536` in Pi settings so compaction starts near or below the input limit.
 Carbon cost estimates use Neon's published rates per million tokens: $4 input, $20 output, and $0.20 cached input.
 
 Newer Claude models on `neon-anthropic` use these native thinking modes:
