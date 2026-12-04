@@ -68,6 +68,25 @@ describe("NEON_MODELS", () => {
 		expect(MODEL_CAPABILITIES["gemini-4-argon"]).toEqual({ temperature: false, toolCall: true });
 	});
 
+	it.each([
+		{ id: "gemini-4-neon", name: "Gemini 4 Neon", input: ["text", "image"],
+			cost: { input: 3, output: 15, cacheRead: 0.15, cacheWrite: 0 } },
+		{ id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen", input: ["text"],
+			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } },
+	])("registers $id with published limits, prices, and capabilities", (expected) => {
+		expect(NEON_MODELS.find((model) => model.id === expected.id)).toMatchObject({
+			...expected, reasoning: true, contextWindow: 1_048_576, maxTokens: 65_536,
+		});
+		expect(MODEL_CAPABILITIES[expected.id]).toEqual({ temperature: false, toolCall: true });
+		expect(isKnownNeonModel(`DATABRICKS-${expected.id.toUpperCase()}`)).toBe(true);
+	});
+
+	it("does not expose Gemini image generators as chat models", () => {
+		for (const id of ["gemini-3-pro-image", "gemini-3-1-flash-image", "gemini-nano-banana-2-1"]) {
+			expect(isKnownNeonModel(id)).toBe(false);
+		}
+	});
+
 	it("does not expose decision models through the chat lookup", () => {
 		for (const id of ["typesafeai-jev-1-14-0", "openjev-qwen35-4b"]) {
 			expect(isKnownNeonModel(id)).toBe(false);

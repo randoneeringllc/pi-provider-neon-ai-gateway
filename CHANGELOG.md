@@ -7,6 +7,7 @@ All notable changes to `pi-provider-neon-ai-gateway` are documented here. Versio
 ### Added
 
 - Opt-in `neon-gemini` provider for Gemini 4 Argon and Carbon in the all-endpoints catalog, with native temperature and thinking controls. The default chat routes stay unchanged. If you use stored credentials, run `/neon-login` again, then `/reload`.
+- Gemini 4 Neon (`gemini-4-neon`) and Gemini 4 Hydrogen (`gemini-4-hydrogen`) on Chat Completions, with published token limits and pricing.
 - GPT-6.1 Terra (`gpt-6-1-terra`) on `neon` chat completions, with catalog pricing and `reasoning_effort: "none"` for tool calls.
 
 - Claude Fable 5.2 (`claude-fable-5-2`) with published limits and pricing, plus live-tested native Messages streaming, tools, and adaptive thinking. Thinking off uses low adaptive effort because the gateway rejects disabled thinking; Neon's native endpoint docs do not yet list this model.
@@ -21,12 +22,12 @@ All notable changes to `pi-provider-neon-ai-gateway` are documented here. Versio
 - Optional `neon_decide` tool for Jev 1.14 and OpenJev on `/typesafe/v1/systemone`, with typed `noul`, `choice`, and `score` questions, structured answers, cancellation, and a 30-second timeout.
 - `/neon-decide enable`, `disable`, and `status` control the tool immediately and persist the preference across sessions. Decision support defaults to disabled so users can keep another decision integration such as `pi-jev`.
 - Decision calls reuse gateway credentials, report input-only costs in pi, and contribute to local Neon spending totals. `npm run test:smoke:decisions -- <model-id>` checks the live decision API.
-- Gemini 4 Argon (`gemini-4-argon`) with upstream limits, modalities, capabilities, and pricing. The generated catalog now includes 56 chat models and a separate two-model decision catalog.
+- Gemini 4 Argon (`gemini-4-argon`) with upstream limits, modalities, capabilities, and pricing.
 - `/neon-login` stores credentials for both `neon` and `neon-anthropic`, `/neon-status` reports each provider, and `/neon-logout` removes both stored credentials.
 - Local spend, cap alerts and blocking, footer percentages, and rate-limit capture now include Anthropic provider responses.
 - 13 new Claude chat models from `https://neon.com/models.json`: `claude-fable-5`, `claude-fable-5-1`, `claude-haiku-4-5`, `claude-sonnet-4-5`, `claude-sonnet-4-6`, `claude-sonnet-5`, `claude-opus-4-1`, `claude-opus-4-5`, `claude-opus-4-6`, `claude-opus-4-7`, `claude-opus-4-8`, `claude-opus-5`, `claude-opus-5-5`. Regenerate the catalog with `npm run update-models`.
 - `neon-anthropic` provider exposes the same 13 Claude models on the `/anthropic/v1/messages` endpoint. Use it from the `/model` picker to get extended thinking (budget-based or adaptive, depending on the model) and prompt caching (`cache_control` on content blocks), neither of which chat completions can forward. Reuses the same `NEON_AI_GATEWAY_TOKEN` and branch URL; pricing and capability metadata are shared with the chat catalog.
-- 10 more chat models from `https://neon.com/models.json`: `claude-haiku-5-5`, `claude-sonnet-5-5`, `deepseek-v4-1-flash`, `gemini-3-7-flash`, `gemini-3-8-flash`, `glm-5-3`, `gpt-6-1-sol`, `gpt-6-luna`, `gpt-6-sol`, `grok-4-7`. Regenerate the catalog with `npm run update-models`.
+- 9 more chat models from `https://neon.com/models.json`: `claude-haiku-5-5`, `claude-sonnet-5-5`, `gemini-3-7-flash`, `gemini-3-8-flash`, `glm-5-3`, `gpt-6-1-sol`, `gpt-6-luna`, `gpt-6-sol`, `grok-4-7`. Regenerate the catalog with `npm run update-models`.
 - `neon-anthropic` provider now also covers `claude-haiku-5-5` and `claude-sonnet-5-5`. The set is hardcoded in `scripts/update-models.ts` and reconciled with the upstream Anthropic Messages docs.
 - `npm run test:smoke` supports `--provider neon|neon-anthropic` and `--tools` for an echo-tool round trip. Both paths use the extension adapters. Without `--provider`, Claude uses Anthropic Messages and other models use chat completions.
 - The model catalog generator skips upstream entries marked `released: false`, so announced-but-unavailable models cannot reach the picker on a regen. An absent flag keeps the entry for backward compatibility.
@@ -35,6 +36,7 @@ All notable changes to `pi-provider-neon-ai-gateway` are documented here. Versio
 
 ### Changed
 
+- The chat catalog no longer lists `deepseek-v4-1-flash`, which is absent from Neon's published catalog.
 - Regenerated the model catalog and removed Inkling, which no longer appears in Neon's catalog.
 - The default model catalog shows one preferred endpoint per model: Responses for supported OpenAI models, native Anthropic Messages for Claude, and Chat Completions for other models.
 - Older sessions that selected a hidden endpoint may fall back on resume; enable the all-endpoints catalog and reload to restore those entries.
