@@ -55,6 +55,9 @@ function responsesToolCallResponse(): Response {
 	const args = JSON.stringify({ message: TEXT });
 	const events: Record<string, unknown>[] = [
 		{ type: "response.created", response: { id: "resp_test" } },
+		{ type: "response.output_item.done", output_index: 1, item: {
+			type: "reasoning", id: "rs_test", summary: [], encrypted_content: "encrypted_test",
+		} },
 		{ type: "response.output_item.added", output_index: 0, item: {
 			type: "function_call", id: "fc_test", call_id: "call_test", name: "smoke_echo", arguments: "", status: "in_progress",
 		} },
@@ -171,6 +174,46 @@ describe("streamNeonResponses", () => {
 		expect(error).toBeUndefined();
 		expect(done?.stopReason).toBe("stop");
 		expect(requests[0]?.body.reasoning).toMatchObject({ effort: level === "low" ? "low" : "minimal" });
+	});
+
+	it.each(["gpt-6-luna", "gpt-6-sol"])("requests and replays encrypted reasoning with thinking off on %s", async (id) => {
+		const model = RESPONSES_MODELS.find((entry) => entry.id === id)!;
+		const { fetch, requests } = captureFetch([responsesToolCallResponse, () => responsesTextResponse(TEXT)]);
+		const context = userContext();
+		const first = await collect(streamNeonResponses(model, context, optionsWith(fetch)));
+		const call = first.done?.content.find((part) => part.type === "toolCall");
+		expect(call).toBeDefined();
+		expect(requests[0]?.body).toMatchObject({
+			store: false, reasoning: { effort: "low" }, include: ["reasoning.encrypted_content"],
+		});
+		const followUp = await collect(streamNeonResponses(model, { messages: [...context.messages, first.done!, {
+			role: "toolResult", toolCallId: call!.id, toolName: "smoke_echo", content: [{ type: "text", text: TEXT }],
+			isError: false, timestamp: 0,
+		}] }, optionsWith(fetch)));
+		expect(followUp.error).toBeUndefined();
+		expect(requests[1]?.body.input).toEqual(expect.arrayContaining([
+			expect.objectContaining({ type: "reasoning", encrypted_content: "encrypted_test" }),
+			expect.objectContaining({ type: "function_call_output", call_id: "call_test" }),
+		]));
+	});
+
+	it.each([
+		{ id: "gpt-6-luna", reasoning: undefined, stripsSampling: true },
+		{ id: "gpt-6-sol", reasoning: undefined, stripsSampling: true },
+		{ id: "gpt-6-1-terra", reasoning: "low" as const, stripsSampling: true },
+		{ id: "gpt-6-1-terra", reasoning: undefined, stripsSampling: false },
+	])("filters sampling on $id at $reasoning only when rejected", async ({ id, reasoning, stripsSampling }) => {
+		const model = RESPONSES_MODELS.find((entry) => entry.id === id)!;
+		const { fetch, requests } = captureFetch([() => responsesTextResponse(TEXT)]);
+		await collect(streamNeonResponses(model, userContext(), optionsWith(fetch, {
+			reasoning, temperature: 0.3, samplingParams: { top_p: 0.7 },
+		})));
+		if (stripsSampling) {
+			expect(requests[0]?.body).not.toHaveProperty("temperature");
+			expect(requests[0]?.body).not.toHaveProperty("top_p");
+		} else {
+			expect(requests[0]?.body).toMatchObject({ temperature: 0.3, top_p: 0.7 });
+		}
 	});
 
 	it("surfaces a 400 flat gateway error body as a stream error", async () => {

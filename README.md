@@ -280,6 +280,7 @@ The `neon` provider uses Chat Completions; `neon-anthropic` uses native Anthropi
 `gpt-5-3-codex` and `gpt-5-5-pro` require the Responses endpoint, so they are exposed only on `neon-responses` ([Neon endpoint guidance](https://neon.com/docs/ai-gateway/models#which-endpoint-to-use)).
 `neon-responses` also exposes GPT-5, GPT-5 Mini and Nano, GPT-5.1, GPT-5.2, GPT-5.4 and its Mini and Nano variants, GPT-5.5, and GPT-5.6 Luna, Sol, and Terra.
 GPT-6.1 Terra, GPT-6 Sol, and GPT-6 Luna also use Responses by default, where requests can use tools without forcing reasoning off.
+On Responses, GPT-6 Luna and Sol use `low` effort when Pi thinking is off because neither model accepts `none`.
 These shared models remain available on chat completions in `/neon-catalog all` mode.
 `gpt-6-1-sol` and `gpt-6-astra` also live on `neon-responses`: their chat upstream rejects function tools with every reasoning effort, including `none`, so tool use needs the Responses endpoint. Their chat entries stay for text-only use in `all` mode.
 
