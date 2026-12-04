@@ -10,6 +10,12 @@
 export const NEON_AI_GATEWAY_TOKEN_ENV = "NEON_AI_GATEWAY_TOKEN";
 export const NEON_AI_GATEWAY_BASE_URL_ENV = "NEON_AI_GATEWAY_BASE_URL";
 export const NEON_API_KEY_ENV = "NEON_API_KEY";
+export const NEON_GEMINI_PROVIDER_ID = "neon-gemini";
+export const NEON_PROVIDER_IDS = ["neon", "neon-anthropic", "neon-responses", NEON_GEMINI_PROVIDER_ID] as const;
+
+export function isNeonProviderId(value: unknown): value is (typeof NEON_PROVIDER_IDS)[number] {
+	return NEON_PROVIDER_IDS.some((id) => id === value);
+}
 
 /**
  * Base URL for the public Neon management API. Used by /neon-balance to
@@ -81,6 +87,10 @@ export function resolveNeonAnthropicBaseUrl(options: ResolveOptions = {}): strin
  */
 export function resolveNeonResponsesBaseUrl(options: ResolveOptions = {}): string | undefined {
 	return resolveNeonBaseUrlWithPath(options, "/openai/v1", ["/openai/v1", "/openai"]);
+}
+
+export function resolveNeonGeminiBaseUrl(options: ResolveOptions = {}): string | undefined {
+	return resolveNeonBaseUrlWithPath(options, "/gemini/v1beta", ["/gemini/v1beta", "/gemini"]);
 }
 
 export function resolveNeonDecisionBaseUrl(options: ResolveOptions = {}): string | undefined {

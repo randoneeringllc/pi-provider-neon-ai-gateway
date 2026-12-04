@@ -22,7 +22,8 @@ import { chatModelsForCatalog, readCatalogMode, registerNeonCatalogCommand } fro
 import { registerNeonAccountCommands, registerNeonSpendingLimitCommand } from "./account.js";
 import { registerNeonAlertHooks } from "./alerts.js";
 import { registerNeonAuthCommands } from "./auth.js";
-import { NEON_AI_GATEWAY_BASE_URL_ENV, NEON_AI_GATEWAY_TOKEN_ENV } from "./config.js";
+import { NEON_AI_GATEWAY_BASE_URL_ENV, NEON_AI_GATEWAY_TOKEN_ENV, NEON_GEMINI_PROVIDER_ID } from "./config.js";
+import { GEMINI_MODELS, streamNeonGemini } from "./gemini.js";
 import { ANTHROPIC_MODELS, RESPONSES_MODELS } from "./models.js";
 import { registerNeonDecisionTool } from "./decision-tool.js";
 import { registerNeonEmbeddingTool } from "./embedding-tool.js";
@@ -62,6 +63,17 @@ export default function (pi: ExtensionAPI): void {
 		models: RESPONSES_MODELS,
 		streamSimple: streamNeonResponses,
 	});
+
+	if (catalogMode === "all") {
+		pi.registerProvider(NEON_GEMINI_PROVIDER_ID, {
+			name: "Neon AI Gateway (Gemini)",
+			baseUrl: `\${${NEON_AI_GATEWAY_BASE_URL_ENV}}/gemini/v1beta`,
+			apiKey: `$${NEON_AI_GATEWAY_TOKEN_ENV}`,
+			api: "google-generative-ai",
+			models: GEMINI_MODELS,
+			streamSimple: streamNeonGemini,
+		});
+	}
 
 	registerNeonCatalogCommand(pi, catalogMode);
 	registerNeonAuthCommands(pi);

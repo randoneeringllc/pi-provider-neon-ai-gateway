@@ -35,6 +35,7 @@ describe("preferred Neon model catalog", () => {
 		const chat = app.providers.get("neon")!.models;
 		const responses = app.providers.get("neon-responses")!.models;
 		const anthropic = app.providers.get("neon-anthropic")!.models;
+		expect(app.providers.has("neon-gemini")).toBe(false);
 		expect(responses.map((m) => m.id)).toEqual(RESPONSES_MODELS.map((m) => m.id));
 		expect(anthropic.map((m) => m.id)).toEqual(ANTHROPIC_MODELS.map((m) => m.id));
 		const all = [...chat, ...responses, ...anthropic].map((m) => m.id);
@@ -54,6 +55,7 @@ describe("preferred Neon model catalog", () => {
 		expect(JSON.parse(readFileSync(join(dir, "neon-catalog.json"), "utf8"))).toEqual({ mode: "all" });
 		const reloaded = harness();
 		expect(reloaded.providers.get("neon")!.models.map((m) => m.id)).toEqual(NEON_MODELS.map((m) => m.id));
+		expect(reloaded.providers.get("neon-gemini")!.models.map((m) => m.id)).toEqual(["gemini-4-argon", "gemini-4-carbon"]);
 		await command(reloaded, "preferred");
 		expect(harness().providers.get("neon")!.models.some((m) => m.id === "gpt-5-mini")).toBe(false);
 	});

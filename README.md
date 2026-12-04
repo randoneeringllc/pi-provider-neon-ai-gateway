@@ -52,8 +52,8 @@ export NEON_AI_GATEWAY_BASE_URL="https://br-your-branch.ai.c-2.us-east-2.aws.neo
 pi
 ```
 
-Or run `/neon-login` inside pi and paste both values to configure `neon`, `neon-anthropic`, and `neon-responses`.
-If you logged in before all three providers were added, run `/neon-login` again, then `/reload`, to save credentials for each provider.
+Or run `/neon-login` inside pi and paste both values to configure all Neon providers, including `neon-gemini`.
+If you logged in before a provider was added, run `/neon-login` again, then `/reload`, to save its credentials.
 `/neon-status` reports each provider's configuration and the resolved base URL.
 `/neon-logout` removes the stored provider credentials; shell environment variables remain unchanged.
 
@@ -89,7 +89,7 @@ A read-access key is enough for viewing. Changing the spending cap requires an o
 
 ### `/neon-balance`
 
-Fetches the real prepaid credit balance from `/organizations/{org_id}/billing/aigw_credits/balance` and the spending cap from `/organizations/{org_id}/billing/spending_limit`. Local spend is aggregated from the session JSONL files under `~/.pi/agent/sessions/` for `neon`, `neon-anthropic`, `neon-responses`, and successful `neon_decide` and `neon_embed` tool calls.
+Fetches the real prepaid credit balance from `/organizations/{org_id}/billing/aigw_credits/balance` and the spending cap from `/organizations/{org_id}/billing/spending_limit`. Local spend is aggregated from the session JSONL files under `~/.pi/agent/sessions/` for `neon`, `neon-anthropic`, `neon-responses`, `neon-gemini`, and successful `neon_decide` and `neon_embed` tool calls.
 Alerts, footer percentages, and the opt-in cap guard use that same combined local spend.
 
 ```text
@@ -190,7 +190,7 @@ To show every endpoint, including duplicates, run `/neon-catalog all`, then `/re
 Run `/neon-catalog preferred` and `/reload` to return to the default, or `/neon-catalog status` to see the saved and active modes.
 The preference persists in `neon-catalog.json` under pi's agent directory.
 Existing sessions that selected a hidden endpoint may fall back to another model on resume; select the preferred model or enable `all` mode and reload to restore the old selection.
-If a preferred provider is unavailable, run `/neon-login` again and `/reload` to store credentials for all three providers.
+If a preferred provider is unavailable, run `/neon-login` again and `/reload` to store credentials for all Neon providers.
 
 ### Embeddings (opt-in)
 
@@ -306,6 +306,10 @@ Gemini 3 and 4 tool calls keep their opaque [thought signatures](https://ai.goog
 Normal text stops and truncation stay unchanged.
 Gemini 4 Argon and Carbon use their default thinking behavior: the chat gateway rejects `reasoning_effort`, so the extension omits it.
 Pi's thinking selection does not control Gemini 4 reasoning depth on this endpoint.
+
+To use [native Gemini](https://neon.com/docs/ai-gateway/gemini) with Gemini 4 Argon or Carbon, run `/neon-catalog all`, then `/reload`, and pick the model under `neon-gemini`.
+The native route supports temperature and thinking levels, while Pi thinking off leaves the model's default thinking behavior in place.
+The Google SDK adapter does not expose HTTP response headers to `/neon-limits`.
 Carbon cost estimates use Neon's published rates per million tokens: $4 input, $20 output, and $0.20 cached input.
 
 Newer Claude models on `neon-anthropic` use these native thinking modes:
@@ -390,6 +394,7 @@ Choose a provider explicitly to compare the same Claude model on both endpoints:
 npm run test:smoke -- claude-sonnet-4-6 --provider neon
 npm run test:smoke -- claude-sonnet-4-6 --provider neon-anthropic --tools
 npm run test:smoke -- gpt-5-5-pro --provider neon-responses --tools --thinking
+npm run test:smoke -- gemini-4-carbon --provider neon-gemini --tools --thinking
 npm run test:smoke -- gpt-6-luna --provider neon --tools --thinking
 npm run test:smoke -- gemini-3-8-flash --provider neon --tools
 npm run test:smoke -- gemini-4-argon --provider neon --tools

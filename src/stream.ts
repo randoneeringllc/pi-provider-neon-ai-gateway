@@ -500,7 +500,7 @@ export function makeNeonFetch(baseFetch: FetchFunction | undefined, isArrayConte
 // Error stream factory (used when the base URL is missing)
 // ---------------------------------------------------------------------------
 
-function missingBaseUrlStream(
+export function missingBaseUrlStream(
 	model: Model<Api>,
 	errorMessage?: string,
 ): AssistantMessageEventStream {

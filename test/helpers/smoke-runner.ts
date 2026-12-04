@@ -3,11 +3,12 @@ import type {
 	Api, AssistantMessage, AssistantMessageEvent, AssistantMessageEventStream,
 	Context, Model, SimpleStreamOptions,
 } from "@earendil-works/pi-ai/compat";
+import { GEMINI_MODELS, streamNeonGemini } from "../../src/gemini.js";
 import { ANTHROPIC_MODELS, canonicalModelId, NEON_MODELS, RESPONSES_MODELS } from "../../src/models.js";
 import { RESPONSES_ONLY_MODELS } from "../../scripts/update-models.js";
 import { streamNeon, streamNeonAnthropic, streamNeonResponses } from "../../src/stream.js";
 
-export type SmokeProvider = "neon" | "neon-anthropic" | "neon-responses";
+export type SmokeProvider = "neon" | "neon-anthropic" | "neon-responses" | "neon-gemini";
 
 export interface SmokeOptions {
 	modelId: string;
@@ -28,8 +29,8 @@ export function parseSmokeArgs(args: string[]): SmokeOptions {
 		else if (arg === "--provider" || arg.startsWith("--provider=")) {
 			if (options.provider) throw new Error("Specify --provider only once");
 			const value = arg === "--provider" ? args[++i] : arg.slice("--provider=".length);
-			if (value !== "neon" && value !== "neon-anthropic" && value !== "neon-responses") {
-				throw new Error("--provider requires neon, neon-anthropic, or neon-responses");
+			if (value !== "neon" && value !== "neon-anthropic" && value !== "neon-responses" && value !== "neon-gemini") {
+				throw new Error("--provider requires neon, neon-anthropic, neon-responses, or neon-gemini");
 			}
 			options.provider = value;
 		} else if (arg.startsWith("--")) {
@@ -60,6 +61,11 @@ export function selectSmokeModel(options: SmokeOptions): Model<Api> {
 	if (provider === "neon-anthropic") {
 		if (!anthropic) throw new Error(`Model ${id} is not available on neon-anthropic`);
 		return anthropic;
+	}
+	if (provider === "neon-gemini") {
+		const gemini = GEMINI_MODELS.find((entry) => entry.id === id);
+		if (!gemini) throw new Error(`Model ${id} is not available on neon-gemini`);
+		return gemini;
 	}
 	if (!responses) throw new Error(`Model ${id} is not available on neon-responses`);
 	return responses;
@@ -92,7 +98,9 @@ export async function runSmoke(
 		? streamNeonAnthropic
 		: model.api === "openai-responses"
 			? streamNeonResponses
-			: streamNeon;
+			: model.api === "google-generative-ai"
+				? streamNeonGemini
+				: streamNeon;
 	const requestOptions: SimpleStreamOptions = {
 		...streamOptions,
 		maxTokens: streamOptions.maxTokens ?? (options.thinking ? 4096 : 512),
