@@ -190,6 +190,21 @@ describe("MODEL_CAPABILITIES", () => {
 	});
 });
 
+describe("shared GPT-6 Responses models", () => {
+	it.each([
+		{ id: "gpt-6-1-terra", off: "none", max: "xhigh" },
+		{ id: "gpt-6-luna", off: "low", max: "max" },
+		{ id: "gpt-6-sol", off: "low", max: "max" },
+	])("registers $id on both endpoints with supported Responses effort", ({ id, off, max }) => {
+		const chat = NEON_MODELS.find((model) => model.id === id)!;
+		const responses = RESPONSES_MODELS.find((model) => model.id === id);
+		expect(responses).toMatchObject({
+			provider: "neon-responses", api: "openai-responses", thinkingLevelMap: { off, max },
+			input: chat.input, cost: chat.cost, contextWindow: chat.contextWindow, maxTokens: chat.maxTokens,
+		});
+	});
+});
+
 describe("ANTHROPIC_MODELS", () => {
 	it("covers documented Anthropic Messages models and live-verified Fable 5.2", () => {
 		const expected = [

@@ -633,12 +633,30 @@ export function streamNeonAnthropic(
 	return anthropicMessagesApi().streamSimple(resolvedModel, transcript, wrappedOptions);
 }
 
+function transformNeonResponsesPayload(value: unknown, modelId: string): unknown {
+	if (!isRecord(value)) return value;
+	const payload = { ...value };
+	const effort = isRecord(payload.reasoning) ? payload.reasoning.effort : undefined;
+	const activeReasoning = typeof effort === "string" && effort !== "none";
+	if (payload.store === false && activeReasoning) {
+		// Pi can map thinking off to an active effort without requesting replay state.
+		const include = Array.isArray(payload.include) ? payload.include : [];
+		payload.include = [...new Set([...include, "reasoning.encrypted_content"])];
+	}
+
+	const id = canonicalModelId(modelId);
+	// The Responses route accepts sampling on Terra only when reasoning is off.
+	if (id === "gpt-6-luna" || id === "gpt-6-sol" || (id === "gpt-6-1-terra" && activeReasoning)) {
+		removeKeys(payload, ["temperature", "top_p"]);
+	}
+	return payload;
+}
+
 /**
  * Stream adapter for the `/openai/v1/responses` endpoint, exposed on the
  * `neon-responses` provider.
  *
- * Reuses pi-ai's native OpenAI Responses parsing, with two Neon-specific
- * adjustments:
+ * Reuses pi-ai's native OpenAI Responses parsing with Neon-specific adjustments:
  *
  * - The context is normalized with `normalizeContext` before handoff. The
  *   responses adapter otherwise drops `context.tools`, and the codex models
@@ -647,6 +665,7 @@ export function streamNeonAnthropic(
  *   `{ error_code, message }` error JSON becomes the nested
  *   `{ error: { message } }` envelope. Ok responses SSE bodies pass through
  *   the wrapper untouched; only non-ok JSON responses are rewritten.
+ * - The final payload preserves stateless reasoning replay and omits rejected sampling fields.
  */
 export function streamNeonResponses(
 	model: Model<Api>,
@@ -678,6 +697,10 @@ export function streamNeonResponses(
 		// The responses SSE body path passes through untouched; only non-ok
 		// JSON error responses get rewritten into the nested envelope.
 		fetch: makeNeonFetch(options?.fetch, false),
+		onPayload: async (payload, m) => {
+			const override = await options?.onPayload?.(payload, m);
+			return transformNeonResponsesPayload(override === undefined ? payload : override, m.id);
+		},
 	};
 
 	return openAIResponsesApi().streamSimple(resolvedModel, transcript, wrappedOptions);

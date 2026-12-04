@@ -7,8 +7,8 @@ All notable changes to `pi-provider-neon-ai-gateway` are documented here. Versio
 ### Added
 
 - Opt-in `neon-gemini` provider for Gemini 4 Argon and Carbon in the all-endpoints catalog, with native temperature and thinking controls. The default chat routes stay unchanged. If you use stored credentials, run `/neon-login` again, then `/reload`.
+- GPT-6.1 Terra, GPT-6 Sol, and GPT-6 Luna on `neon-responses`, with native reasoning effort and tool replay. Chat Completions remains available in the all-endpoints catalog and still forces `reasoning_effort: "none"` for tool calls.
 - Gemini 4 Neon (`gemini-4-neon`) and Gemini 4 Hydrogen (`gemini-4-hydrogen`) on Chat Completions, with published token limits and pricing.
-- GPT-6.1 Terra (`gpt-6-1-terra`) on `neon` chat completions, with catalog pricing and `reasoning_effort: "none"` for tool calls.
 
 - Claude Fable 5.2 (`claude-fable-5-2`) with published limits and pricing, plus live-tested native Messages streaming, tools, and adaptive thinking. Thinking off uses low adaptive effort because the gateway rejects disabled thinking; Neon's native endpoint docs do not yet list this model.
 - Gemini 4 Carbon (`gemini-4-carbon`) with published limits, Gemini 4 payload cleanup, and thought-signature replay. Chat keeps the model's default thinking.
