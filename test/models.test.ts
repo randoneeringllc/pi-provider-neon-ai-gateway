@@ -78,6 +78,7 @@ describe("NEON_MODELS", () => {
 			...expected, reasoning: true, contextWindow: 1_048_576, maxTokens: 65_536,
 		});
 		expect(MODEL_CAPABILITIES[expected.id]).toEqual({ temperature: false, toolCall: true });
+		expect(isKnownNeonModel(`DATABRICKS-${expected.id.toUpperCase()}`)).toBe(true);
 	});
 
 	it("does not expose Gemini image generators as chat models", () => {

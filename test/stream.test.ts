@@ -14,7 +14,12 @@ function withBase(payload: Record<string, unknown>): Record<string, unknown> {
 }
 
 describe("transformNeonPayload", () => {
-	it.each(["gemini-4-argon", "DATABRICKS-GEMINI-4-ARGON", "gemini-4-carbon", "DATABRICKS-GEMINI-4-CARBON"])("preserves Gemini 4 tool signatures and strips unsupported sampling for %s", (id) => {
+	it.each([
+		"gemini-4-argon", "DATABRICKS-GEMINI-4-ARGON",
+		"gemini-4-carbon", "DATABRICKS-GEMINI-4-CARBON",
+		"gemini-4-neon", "DATABRICKS-GEMINI-4-NEON",
+		"gemini-4-hydrogen", "DATABRICKS-GEMINI-4-HYDROGEN",
+	])("preserves Gemini 4 tool signatures and strips unsupported sampling for %s", (id) => {
 		const result = transformNeonPayload(withBase({
 			frequency_penalty: 1, presence_penalty: 1, temperature: 1, top_p: 1,
 			reasoning_effort: "high", stream: true, stream_options: { include_usage: true },

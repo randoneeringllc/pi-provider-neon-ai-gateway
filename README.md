@@ -305,6 +305,8 @@ Gemini 3 and 4 tool calls keep their opaque [thought signatures](https://ai.goog
 Normal text stops and truncation stay unchanged.
 The extension omits `reasoning_effort` for Gemini 4 chat requests, so these models use their default thinking behavior.
 Pi's thinking selection does not control Gemini 4 reasoning depth on this endpoint.
+Gemini 4 Hydrogen has a published input limit of 983,040 tokens and a $0 token rate, so it adds nothing to local spend estimates.
+For long Hydrogen sessions, set `compaction.models["neon/gemini-4-hydrogen"].reserveTokens` to at least `65536` in Pi settings so compaction starts near or below the input limit.
 Carbon cost estimates use Neon's published rates per million tokens: $4 input, $20 output, and $0.20 cached input.
 
 Newer Claude models on `neon-anthropic` use these native thinking modes:
