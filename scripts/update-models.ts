@@ -126,6 +126,9 @@ const SHARED_RESPONSES_EFFORTS: Record<string, readonly string[]> = {
 	"gpt-5-6-luna": ["none", "low", "medium", "high", "xhigh", "max"],
 	"gpt-5-6-sol": ["none", "low", "medium", "high", "xhigh", "max"],
 	"gpt-5-6-terra": ["none", "low", "medium", "high", "xhigh", "max"],
+	"gpt-6-1-terra": ["none", "low", "medium", "high", "xhigh"],
+	"gpt-6-luna": ["low", "medium", "high", "xhigh", "max"],
+	"gpt-6-sol": ["low", "medium", "high", "xhigh", "max"],
 };
 
 const RESPONSES_MODEL_SPECS: ResponsesModelSpec[] = [
