@@ -13,13 +13,13 @@ pi install npm:pi-provider-neon-ai-gateway
 Or from git:
 
 ```bash
-pi install git:github.com/randoneering/pi-provider-neon-ai-gateway
+pi install git:github.com/randoneeringllc/pi-provider-neon-ai-gateway
 ```
 
 Or clone into an extensions directory:
 
 ```bash
-git clone https://github.com/randoneering/pi-provider-neon-ai-gateway ~/.pi/agent/extensions/neon-ai-gateway
+git clone https://github.com/randoneeringllc/pi-provider-neon-ai-gateway ~/.pi/agent/extensions/neon-ai-gateway
 ```
 
 For a one-off test:
