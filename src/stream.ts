@@ -500,7 +500,7 @@ export function makeNeonFetch(baseFetch: FetchFunction | undefined, isArrayConte
 // Error stream factory (used when the base URL is missing)
 // ---------------------------------------------------------------------------
 
-function missingBaseUrlStream(
+export function missingBaseUrlStream(
 	model: Model<Api>,
 	errorMessage?: string,
 ): AssistantMessageEventStream {
@@ -522,7 +522,7 @@ function missingBaseUrlStream(
 		stopReason: "error",
 		errorMessage:
 			errorMessage ??
-			`Neon AI Gateway base URL not configured. Set ${NEON_AI_GATEWAY_BASE_URL_ENV} or run /login neon.`,
+			`Neon AI Gateway base URL not configured. Set ${NEON_AI_GATEWAY_BASE_URL_ENV} or run /neon-login.`,
 		timestamp: Date.now(),
 	};
 	queueMicrotask(() => {

@@ -150,6 +150,16 @@ describe("smoke arguments and routing", () => {
 	});
 });
 
+describe("neon-gemini routing", () => {
+	it("selects the native route only when requested for a supported model", () => {
+		expect(selectSmokeModel(parseSmokeArgs(["gemini-4-carbon", "--provider=neon-gemini"]))).toMatchObject({
+			provider: "neon-gemini", api: "google-generative-ai",
+		});
+		expect(selectSmokeModel(parseSmokeArgs(["gemini-4-carbon"])).provider).toBe("neon");
+		expect(() => selectSmokeModel(parseSmokeArgs(["gemini-3-8-flash", "--provider", "neon-gemini"]))).toThrow(/not available/);
+	});
+});
+
 describe("neon-responses routing", () => {
 	it("accepts --provider neon-responses", () => {
 		const options = parseSmokeArgs(["--provider", "neon-responses", "gpt-5-3-codex"]);

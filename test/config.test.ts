@@ -7,7 +7,23 @@ import {
 	normalizeNeonBaseUrl,
 	resolveNeonManagementKey,
 	resolveNeonDecisionBaseUrl,
+	resolveNeonGeminiBaseUrl,
 } from "../src/config.js";
+
+describe("resolveNeonGeminiBaseUrl", () => {
+	it.each(["", "/v1", "/gemini", "/gemini/v1beta/"])("normalizes a branch URL with suffix %j", (suffix) => {
+		expect(resolveNeonGeminiBaseUrl({ credentialEnv: {
+			NEON_AI_GATEWAY_BASE_URL: `https://gateway.example${suffix}`,
+		}, processEnv: { NEON_AI_GATEWAY_BASE_URL: "https://other.example" } })).toBe("https://gateway.example/gemini/v1beta");
+	});
+
+	it("handles missing configuration and rejects embedded credentials", () => {
+		expect(resolveNeonGeminiBaseUrl()).toBeUndefined();
+		expect(() => resolveNeonGeminiBaseUrl({ processEnv: {
+			NEON_AI_GATEWAY_BASE_URL: "https://user:pass@gateway.example",
+		} })).toThrow(/must not contain credentials/);
+	});
+});
 
 describe("config constants", () => {
 	it("uses stable env var names", () => {

@@ -52,13 +52,13 @@ describe("validateManagementKey", () => {
 
 type AuthCommand = Parameters<ExtensionAPI["registerCommand"]>[1];
 
-async function runAuthCommand(name: string, inputs: (string | undefined)[] = []): Promise<string[]> {
+async function runAuthCommand(name: string, inputs: (string | undefined)[] = [], catalogMode: "preferred" | "all" = "preferred"): Promise<string[]> {
 	const commands = new Map<string, AuthCommand>();
 	authModule.registerNeonAuthCommands({
 		registerCommand: (commandName: string, command: AuthCommand): void => {
 			commands.set(commandName, command);
 		},
-	} as unknown as ExtensionAPI);
+	} as unknown as ExtensionAPI, catalogMode);
 	const command = commands.get(name);
 	if (!command) throw new Error(`Auth command not registered: ${name}`);
 	const notifications: string[] = [];
@@ -153,7 +153,7 @@ describe("auth file shape", () => {
 		expect(neon.orgId).toBeUndefined();
 	});
 
-	it("login stores a credential for both registered Neon providers and preserves unrelated settings", async () => {
+	it("login stores a credential for all registered Neon providers and preserves unrelated settings", async () => {
 		const authPath = join(tempDir, "auth.json");
 		writeFileSync(authPath, JSON.stringify({
 			anthropic: { type: "api_key", key: "fake-unrelated-token" },
@@ -164,7 +164,7 @@ describe("auth file shape", () => {
 		await runAuthCommand("neon-login", ["fake-new-token", "https://br-new.ai.neon.tech/v1/", ""]);
 		const saved = readAuthFileLike(authPath);
 		expect(saved.anthropic).toEqual({ type: "api_key", key: "fake-unrelated-token" });
-		for (const provider of ["neon", "neon-anthropic", "neon-responses"]) {
+		for (const provider of ["neon", "neon-anthropic", "neon-responses", "neon-gemini"]) {
 			const credential = saved[provider] as Record<string, unknown>;
 			expect(credential.type).toBe("api_key");
 			expect(credential.key).toBe("fake-new-token");
@@ -179,13 +179,14 @@ describe("auth file shape", () => {
 		expect(((saved["neon-responses"] as Record<string, unknown>).env as Record<string, unknown>).KEEP_RESPONSES).toBe("value");
 	});
 
-	it.each(["neon", "neon-anthropic", "neon-responses", "all"])("logout removes %s credentials and preserves unrelated providers", async (provider) => {
+	it.each(["neon", "neon-anthropic", "neon-responses", "neon-gemini", "all"])("logout removes %s credentials and preserves unrelated providers", async (provider) => {
 		const authPath = join(tempDir, "auth.json");
 		const unrelated = { type: "api_key", key: "fake-unrelated-token" };
 		const data: Record<string, unknown> = { anthropic: unrelated };
 		if (provider === "neon" || provider === "all") data.neon = { type: "api_key", key: "fake-token" };
 		if (provider === "neon-anthropic" || provider === "all") data["neon-anthropic"] = { type: "api_key", key: "fake-token" };
 		if (provider === "neon-responses" || provider === "all") data["neon-responses"] = { type: "api_key", key: "fake-token" };
+		if (provider === "neon-gemini" || provider === "all") data["neon-gemini"] = { type: "api_key", key: "fake-token" };
 		writeFileSync(authPath, JSON.stringify(data));
 		await runAuthCommand("neon-logout");
 		expect(readAuthFileLike(authPath)).toEqual({ anthropic: unrelated });
@@ -230,13 +231,28 @@ describe("auth file shape", () => {
 		expect(text).not.toContain("fake-anthropic-token");
 	});
 
+	it("does not prompt for a missing Gemini credential until all-endpoints mode is active", async () => {
+		writeFileSync(join(tempDir, "auth.json"), JSON.stringify(Object.fromEntries(
+			["neon", "neon-anthropic", "neon-responses"].map((id) => [id, {
+				type: "api_key", key: "fake-token", env: { NEON_AI_GATEWAY_BASE_URL: "https://stored.example" },
+			}]),
+		)));
+		const preferred = (await runAuthCommand("neon-status")).join("\n");
+		expect(preferred).toContain("neon-gemini: not enabled");
+		expect(preferred).not.toContain("Run /neon-login");
+		const all = (await runAuthCommand("neon-status", [], "all")).join("\n");
+		expect(all).toContain("neon-gemini: missing");
+		expect(all).toContain("Run /neon-login");
+	});
+
 	it("status reports all providers configured from the process environment", async () => {
 		vi.stubEnv("NEON_AI_GATEWAY_TOKEN", "fake-process-token");
 		vi.stubEnv("NEON_AI_GATEWAY_BASE_URL", "https://process.example");
-		const text = (await runAuthCommand("neon-status")).join("\n");
+		const text = (await runAuthCommand("neon-status", [], "all")).join("\n");
 		expect(text).toContain("neon: configured");
 		expect(text).toContain("neon-anthropic: configured");
 		expect(text).toContain("neon-responses: configured");
+		expect(text).toContain("neon-gemini: configured");
 		expect(text).toContain("https://process.example");
 		expect(text).not.toContain("fake-process-token");
 	});

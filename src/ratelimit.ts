@@ -1,6 +1,5 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-
-const NEON_PROVIDER_IDS = ["neon", "neon-anthropic", "neon-responses"] as const;
+import { isNeonProviderId } from "./config.js";
 
 const RATE_LIMIT_HEADERS = [
 	"Retry-After",
@@ -31,12 +30,9 @@ export function getNeonRateLimitState(): NeonRateLimitState {
 
 function isNeonResponse(event: unknown): boolean {
 	if (!isRecord(event)) return false;
-	if (NEON_PROVIDER_IDS.includes(event.provider as (typeof NEON_PROVIDER_IDS)[number]) || NEON_PROVIDER_IDS.includes(event.providerId as (typeof NEON_PROVIDER_IDS)[number])) return true;
+	if (isNeonProviderId(event.provider) || isNeonProviderId(event.providerId)) return true;
 	const model = event.model;
-	return isRecord(model) && (
-		NEON_PROVIDER_IDS.includes(model.provider as (typeof NEON_PROVIDER_IDS)[number]) ||
-		NEON_PROVIDER_IDS.includes(model.providerId as (typeof NEON_PROVIDER_IDS)[number])
-	);
+	return isRecord(model) && (isNeonProviderId(model.provider) || isNeonProviderId(model.providerId));
 }
 
 function captureHeaders(event: unknown): void {

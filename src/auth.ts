@@ -15,15 +15,16 @@ import { mkdir, chmod } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
+import type { CatalogMode } from "./catalog.js";
 import {
 	NEON_AI_GATEWAY_BASE_URL_ENV,
 	NEON_AI_GATEWAY_TOKEN_ENV,
+	NEON_GEMINI_PROVIDER_ID,
+	NEON_PROVIDER_IDS,
 	normalizeNeonBaseUrl,
 } from "./config.js";
 
 const PROVIDER_ID = "neon";
-const ANTHROPIC_PROVIDER_ID = "neon-anthropic";
-const RESPONSES_PROVIDER_ID = "neon-responses";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -88,7 +89,7 @@ export async function writeAuthFile(data: AuthFileShape): Promise<void> {
 	await chmod(path, 0o600).catch(() => undefined);
 }
 
-export function registerNeonAuthCommands(pi: ExtensionAPI): void {
+export function registerNeonAuthCommands(pi: ExtensionAPI, catalogMode: CatalogMode = "preferred"): void {
 	pi.registerCommand("neon-login", {
 		description: "Configure Neon AI Gateway token and branch base URL",
 		handler: async (_args, ctx) => {
@@ -159,30 +160,20 @@ export function registerNeonAuthCommands(pi: ExtensionAPI): void {
 			}
 
 			file[PROVIDER_ID] = credential;
-			const anthropicExisting = file[ANTHROPIC_PROVIDER_ID];
-			const anthropicPrior = isRecord(anthropicExisting) ? anthropicExisting : {};
-			const anthropicCredential: Record<string, unknown> = {
-				...anthropicPrior,
-				type: "api_key",
-				key: token,
-				env: {
-					...(isRecord(anthropicPrior.env) ? anthropicPrior.env : {}),
-					[NEON_AI_GATEWAY_BASE_URL_ENV]: baseUrl,
-				},
-			};
-			file[ANTHROPIC_PROVIDER_ID] = anthropicCredential;
-			const responsesExisting = file[RESPONSES_PROVIDER_ID];
-			const responsesPrior = isRecord(responsesExisting) ? responsesExisting : {};
-			const responsesCredential: Record<string, unknown> = {
-				...responsesPrior,
-				type: "api_key",
-				key: token,
-				env: {
-					...(isRecord(responsesPrior.env) ? responsesPrior.env : {}),
-					[NEON_AI_GATEWAY_BASE_URL_ENV]: baseUrl,
-				},
-			};
-			file[RESPONSES_PROVIDER_ID] = responsesCredential;
+			for (const id of NEON_PROVIDER_IDS) {
+				if (id === PROVIDER_ID) continue;
+				const existing = file[id];
+				const prior = isRecord(existing) ? existing : {};
+				file[id] = {
+					...prior,
+					type: "api_key",
+					key: token,
+					env: {
+						...(isRecord(prior.env) ? prior.env : {}),
+						[NEON_AI_GATEWAY_BASE_URL_ENV]: baseUrl,
+					},
+				};
+			}
 			await writeAuthFile(file);
 
 			ctx.ui.notify(
@@ -196,13 +187,11 @@ export function registerNeonAuthCommands(pi: ExtensionAPI): void {
 		description: "Remove the stored Neon AI Gateway credential",
 		handler: async (_args, ctx) => {
 			const file = readAuthFile();
-			if (!(PROVIDER_ID in file) && !(ANTHROPIC_PROVIDER_ID in file) && !(RESPONSES_PROVIDER_ID in file)) {
+			if (!NEON_PROVIDER_IDS.some((id) => id in file)) {
 				ctx.ui.notify("No Neon AI Gateway credential stored.", "info");
 				return;
 			}
-			delete file[PROVIDER_ID];
-			delete file[ANTHROPIC_PROVIDER_ID];
-			delete file[RESPONSES_PROVIDER_ID];
+			for (const id of NEON_PROVIDER_IDS) delete file[id];
 			await writeAuthFile(file);
 			ctx.ui.notify("Neon AI Gateway credential removed. Use /reload to pick up the change.", "info");
 		},
@@ -212,7 +201,7 @@ export function registerNeonAuthCommands(pi: ExtensionAPI): void {
 		description: "Show the resolved Neon AI Gateway base URL and credential status",
 		handler: async (_args, ctx) => {
 			const file = readAuthFile();
-			const stored = file[PROVIDER_ID] ?? file[ANTHROPIC_PROVIDER_ID] ?? file[RESPONSES_PROVIDER_ID];
+			const stored = NEON_PROVIDER_IDS.map((id) => file[id]).find((entry) => entry != null);
 			const storedObj = stored && typeof stored === "object" ? (stored as Record<string, unknown>) : undefined;
 			const storedEnv =
 				storedObj?.env && typeof storedObj.env === "object"
@@ -228,21 +217,24 @@ export function registerNeonAuthCommands(pi: ExtensionAPI): void {
 				!!(storedObj && typeof storedObj.managementKey === "string");
 			const storedOrgId =
 				storedObj && typeof storedObj.orgId === "string" ? storedObj.orgId : undefined;
-			const providerStatuses = [PROVIDER_ID, ANTHROPIC_PROVIDER_ID, RESPONSES_PROVIDER_ID].map((providerId) => {
+			const providerStatuses = NEON_PROVIDER_IDS.map((providerId) => {
 				const entry = file[providerId];
 				const credential = isRecord(entry) ? entry : undefined;
 				const env = isRecord(credential?.env) ? credential.env : undefined;
 				return {
 					id: providerId,
+					enabled: providerId !== NEON_GEMINI_PROVIDER_ID || catalogMode === "all",
 					configured: !!(credential?.key || process.env[NEON_AI_GATEWAY_TOKEN_ENV]) &&
 						!!(env?.[NEON_AI_GATEWAY_BASE_URL_ENV] || fromEnv),
 				};
 			});
-			const allConfigured = providerStatuses.every((provider) => provider.configured);
+			const allConfigured = providerStatuses.every((provider) => !provider.enabled || provider.configured);
 			ctx.ui.notify(
 				[
 					`Neon AI Gateway status:`,
-					...providerStatuses.map((provider) => `  ${provider.id}: ${provider.configured ? "configured" : "missing"}`),
+					...providerStatuses.map(({ id, enabled, configured }) =>
+						`  ${id}: ${!enabled ? "not enabled" : configured ? "configured" : "missing"}`,
+					),
 					`  Token: ${hasToken ? "configured" : "missing"}`,
 					`  Base URL: ${resolvedBaseUrl ?? "(not set)"}`,
 					`  Source: ${storedBaseUrl ? "auth.json" : fromEnv ? "environment" : "(none)"}`,
