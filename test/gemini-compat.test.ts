@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GEMINI_MODELS, streamNeonGemini } from "../src/gemini.js";
 
 const baseUrl = "https://gateway.example/gemini/v1beta/";
@@ -14,7 +14,13 @@ function captureRequest(): Request[] {
 	return requests;
 }
 
+beforeEach(() => {
+	vi.stubEnv("GOOGLE_GENAI_USE_ENTERPRISE", undefined);
+	vi.stubEnv("GOOGLE_GENAI_USE_VERTEXAI", undefined);
+});
+
 afterEach(() => {
+	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
 	vi.unstubAllEnvs();
 });
@@ -52,14 +58,33 @@ describe("native Neon Gemini", () => {
 	});
 
 	it.each(["GOOGLE_GENAI_USE_ENTERPRISE", "GOOGLE_GENAI_USE_VERTEXAI"])("blocks %s before routing to the wrong backend", async (flag) => {
-		vi.stubEnv("GOOGLE_GENAI_USE_ENTERPRISE", undefined);
-		vi.stubEnv("GOOGLE_GENAI_USE_VERTEXAI", undefined);
 		vi.stubEnv(flag, " TRUE ");
 		const requests = captureRequest();
 		const result = await streamNeonGemini(GEMINI_MODELS[0]!, context, {
 			apiKey: "fake-neon-token", env: { NEON_AI_GATEWAY_BASE_URL: baseUrl },
 		}).result();
 		expect(result).toMatchObject({ stopReason: "error", errorMessage: expect.stringContaining(`Unset ${flag}`) });
+		expect(requests).toHaveLength(0);
+	});
+
+	it("honors the SDK precedence when Enterprise mode is explicitly disabled", async () => {
+		vi.stubEnv("GOOGLE_GENAI_USE_ENTERPRISE", "false");
+		vi.stubEnv("GOOGLE_GENAI_USE_VERTEXAI", "true");
+		vi.spyOn(console, "warn").mockImplementation(() => {});
+		const requests = captureRequest();
+		const result = await streamNeonGemini(GEMINI_MODELS[0]!, context, {
+			apiKey: "fake-neon-token", env: { NEON_AI_GATEWAY_BASE_URL: baseUrl },
+		}).result();
+		expect(result.stopReason).toBe("stop");
+		expect(new URL(requests[0]!.url).pathname).toBe("/gemini/v1beta/models/gemini-4-argon:streamGenerateContent");
+	});
+
+	it("does not silently send the original payload when the hook returns null", async () => {
+		const requests = captureRequest();
+		const result = await streamNeonGemini(GEMINI_MODELS[0]!, context, {
+			apiKey: "fake-neon-token", env: { NEON_AI_GATEWAY_BASE_URL: baseUrl }, onPayload: () => null,
+		}).result();
+		expect(result.stopReason).toBe("error");
 		expect(requests).toHaveLength(0);
 	});
 
