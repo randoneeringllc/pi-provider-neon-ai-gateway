@@ -6,6 +6,7 @@ All notable changes to `pi-provider-neon-ai-gateway` are documented here. Versio
 
 ### Added
 
+- Gemini 4 Neon (`gemini-4-neon`) and Gemini 4 Hydrogen (`gemini-4-hydrogen`) on Chat Completions, with published token limits and pricing.
 - GPT-6.1 Terra (`gpt-6-1-terra`) on `neon` chat completions, with catalog pricing and `reasoning_effort: "none"` for tool calls.
 
 - Claude Fable 5.2 (`claude-fable-5-2`) with published limits and pricing, plus live-tested native Messages streaming, tools, and adaptive thinking. Thinking off uses low adaptive effort because the gateway rejects disabled thinking; Neon's native endpoint docs do not yet list this model.
@@ -34,6 +35,7 @@ All notable changes to `pi-provider-neon-ai-gateway` are documented here. Versio
 
 ### Changed
 
+- The chat catalog no longer lists `deepseek-v4-1-flash`, which is absent from Neon's published catalog.
 - Regenerated the model catalog and removed Inkling, which no longer appears in Neon's catalog.
 - The default model catalog shows one preferred endpoint per model: Responses for supported OpenAI models, native Anthropic Messages for Claude, and Chat Completions for other models.
 - Older sessions that selected a hidden endpoint may fall back on resume; enable the all-endpoints catalog and reload to restore those entries.
