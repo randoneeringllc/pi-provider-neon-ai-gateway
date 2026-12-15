@@ -30,6 +30,7 @@ import { registerNeonEmbeddingTool } from "./embedding-tool.js";
 import { registerNeonModelCostCommand } from "./model-cost.js";
 import { registerNeonOrgCommand } from "./orgs.js";
 import { registerNeonRateLimitHook } from "./ratelimit.js";
+import { registerNeonSearchTool } from "./search-tool.js";
 import { streamNeon, streamNeonAnthropic, streamNeonResponses } from "./stream.js";
 
 export default function (pi: ExtensionAPI): void {
@@ -79,6 +80,7 @@ export default function (pi: ExtensionAPI): void {
 	registerNeonAuthCommands(pi, catalogMode);
 	registerNeonDecisionTool(pi);
 	registerNeonEmbeddingTool(pi);
+	registerNeonSearchTool(pi);
 	registerNeonCapBlockCommand(pi);
 	registerNeonCapBlockGuard(pi);
 	registerNeonAccountCommands(pi);
