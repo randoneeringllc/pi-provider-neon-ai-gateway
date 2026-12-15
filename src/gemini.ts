@@ -4,7 +4,7 @@ import { NEON_GEMINI_PROVIDER_ID, resolveNeonGeminiBaseUrl } from "./config.js";
 import { NEON_MODELS } from "./models.js";
 import { missingBaseUrlStream } from "./stream.js";
 
-const GEMINI_MODEL_IDS = new Set(["gemini-4-argon", "gemini-4-carbon"]);
+const GEMINI_MODEL_IDS = new Set(["gemini-4-argon", "gemini-4-carbon", "gemini-4-neon"]);
 const GOOGLE_BACKEND_FLAGS = ["GOOGLE_GENAI_USE_ENTERPRISE", "GOOGLE_GENAI_USE_VERTEXAI"] as const;
 
 export const GEMINI_MODELS: Model<"google-generative-ai">[] = NEON_MODELS

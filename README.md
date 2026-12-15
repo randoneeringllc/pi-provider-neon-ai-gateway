@@ -311,7 +311,7 @@ Gemini 4 Hydrogen has a published input limit of 983,040 tokens and a $0 token r
 For long Hydrogen sessions, set `compaction.models["neon/gemini-4-hydrogen"].reserveTokens` to at least `65536` in Pi settings so compaction starts near or below the input limit.
 Carbon cost estimates use Neon's published rates per million tokens: $4 input, $20 output, and $0.20 cached input.
 
-To use [native Gemini](https://neon.com/docs/ai-gateway/gemini) with Gemini 4 Argon or Carbon, run `/neon-catalog all`, then `/reload`, and pick `neon-gemini`.
+To use [native Gemini](https://neon.com/docs/ai-gateway/gemini) with Gemini 4 Argon, Carbon, or Neon, run `/neon-catalog all`, then `/reload`, and pick `neon-gemini`.
 Use Pi with pi-ai 1.3.0 or later for Gemini 4 thinking levels.
 The native route supports temperature and thinking levels, while Pi thinking off keeps the model's default thinking behavior.
 If `GOOGLE_GENAI_USE_ENTERPRISE` or `GOOGLE_GENAI_USE_VERTEXAI` selects Vertex AI, unset the flag before using this route.
@@ -399,7 +399,7 @@ Choose a provider explicitly to compare the same Claude model on both endpoints:
 npm run test:smoke -- claude-sonnet-4-6 --provider neon
 npm run test:smoke -- claude-sonnet-4-6 --provider neon-anthropic --tools
 npm run test:smoke -- gpt-5-5-pro --provider neon-responses --tools --thinking
-npm run test:smoke -- gemini-4-carbon --provider neon-gemini --tools --thinking
+npm run test:smoke -- gemini-4-neon --provider neon-gemini --tools --thinking
 npm run test:smoke -- gpt-6-luna --provider neon --tools --thinking
 npm run test:smoke -- gemini-3-8-flash --provider neon --tools
 npm run test:smoke -- gemini-4-argon --provider neon --tools
