@@ -81,7 +81,9 @@ A read-access key is enough for viewing. Changing the spending cap requires an o
 | `/neon-cap-block on` / `off` / `status` | yes | Opt-in guard for the local spending cap and current credit below $2 |
 | `/neon-org list` | yes | List the orgs your management key can access |
 | `/neon-org use <id\|name>` | yes | Switch the active org, persist in `auth.json` |
-| `/neon-models` | no | List Neon chat models with input, output, and cache-read pricing |
+| `/neon-models` | no | List bundled Neon chat models with input, output, and cache-read pricing |
+| `/neon-models live` | gateway token | List models enabled on the configured Gateway without changing the picker |
+| `/neon-usage [project-id]` | yes | Show Gateway token totals by project, or by branch for one project |
 | `/neon-catalog preferred` / `all` / `status` | no | Choose a deduplicated or full model catalog; reload to apply changes |
 | `/neon-decide enable` / `disable` / `status` | no | Control the optional Jev decision tool; gateway credentials are required for calls |
 | `/neon-embed enable` / `disable` / `status` | no | Control the optional Neon embedding tool |
@@ -109,6 +111,19 @@ It shows headroom even when there are no completed local sessions.
 Current prepaid balance already draws down as usage is metered, so headroom does not subtract cumulative local spend from it again.
 This is a conservative local estimate, not guaranteed org-wide capacity: metering may be delayed, and concurrent requests can take the balance below $2 or negative.
 See [Neon's prepaid credit rules](https://neon.com/docs/ai-gateway/prepaid-credits).
+
+### Live models and usage
+
+`/neon-models live` reads the [Gateway model list](https://neon.com/docs/ai-gateway/models) using your Gateway token.
+It can show models that Pi does not register.
+The default `/neon-models` stays offline and shows bundled prices.
+
+`/neon-usage` shows Neon-reported token counts by project for the last seven complete UTC days.
+Pass a project ID to see its branch totals, for example `/neon-usage calm-night-03860858`.
+The command uses the selected organization from `/neon-org` or reads the first accessible organization without saving it.
+It requires a management key and an [eligible paid plan](https://neon.com/docs/guides/consumption-metrics).
+These counts can lag and contain no dollar costs or per-model totals.
+Use `/neon-balance` for credit balance and this machine's estimated spend.
 
 ### Spending cap alerts
 
