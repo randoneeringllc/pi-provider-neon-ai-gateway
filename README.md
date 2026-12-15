@@ -85,6 +85,7 @@ A read-access key is enough for viewing. Changing the spending cap requires an o
 | `/neon-catalog preferred` / `all` / `status` | no | Choose a deduplicated or full model catalog; reload to apply changes |
 | `/neon-decide enable` / `disable` / `status` | no | Control the optional Jev decision tool; gateway credentials are required for calls |
 | `/neon-embed enable` / `disable` / `status` | no | Control the optional Neon embedding tool |
+| `/neon-search enable` / `disable` / `status` | no | Control the optional Neon web search tool |
 | `/neon-limits` | no | Show the latest upstream rate-limit headers from 429 responses |
 
 ### `/neon-balance`
@@ -191,6 +192,23 @@ Run `/neon-catalog preferred` and `/reload` to return to the default, or `/neon-
 The preference persists in `neon-catalog.json` under pi's agent directory.
 Existing sessions that selected a hidden endpoint may fall back to another model on resume; select the preferred model or enable `all` mode and reload to restore the old selection.
 If a preferred provider is unavailable, run `/neon-login` again and `/reload` to store credentials for all Neon providers.
+
+### Web search (opt-in)
+
+Run `/neon-search enable` to expose `neon_search`.
+The setting persists in `neon-search.json` in pi's agent directory.
+Run `/neon-search disable` to hide the tool and block new calls.
+
+Pass a `query` of up to 4,000 characters, such as `{"query":"Find the latest PostgreSQL minor release notes on postgresql.org"}`.
+The default backend uses GPT-6 Luna and requires a search.
+Set `"backend": "gemini"` to use Gemini 3.8 Flash, which may answer without searching.
+The tool labels unsourced answers, lists returned sources, and leaves Google redirect links unresolved.
+Check the cited pages before acting on the answer.
+
+Search reuses your Gateway credentials and sends only the supplied query, not the conversation.
+Do not include secrets in the query.
+Neon bills search requests; local spending estimates and cap alerts do not include these calls.
+See [Neon's search grounding docs](https://neon.com/docs/ai-gateway/recipes/search-grounding).
 
 ### Embeddings (opt-in)
 
