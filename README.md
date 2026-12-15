@@ -32,7 +32,7 @@ pi -e /path/to/pi-provider-neon-ai-gateway/src/index.ts
 
 You can use AI Gateway on every Neon plan, including **Free**, with prepaid credits and a project in `aws-us-east-2`, `aws-us-east-1`, `aws-eu-central-1`, or `aws-ap-southeast-1`.
 An organization admin can add a payment card and buy [prepaid credits](https://neon.com/docs/ai-gateway/prepaid-credits) from **$5** under **Billing > AI gateway credits** in the Neon Console without upgrading the Free plan.
-Auto-reload remains available only on paid plans.
+Organization admins can enable [auto-reload](https://neon.com/docs/ai-gateway/prepaid-credits#automatic-top-up) on any plan, including Free, if Neon bills the organization directly by payment card.
 
 ### Mint a credential
 
