@@ -27,12 +27,13 @@ afterEach(() => {
 
 describe("native Neon Gemini", () => {
 	it("registers only the documented Gemini 4 models with native controls", () => {
-		expect(GEMINI_MODELS.map((model) => model.id)).toEqual(["gemini-4-argon", "gemini-4-carbon"]);
+		expect(GEMINI_MODELS.map((model) => model.id)).toEqual(["gemini-4-argon", "gemini-4-carbon", "gemini-4-neon"]);
 	});
 
 	it("streams through the branch native URL and uses bearer auth without forwarding the token as a Google API key", async () => {
 		const requests = captureRequest();
-		const model = GEMINI_MODELS[0]!;
+		const model = GEMINI_MODELS.find((entry) => entry.id === "gemini-4-neon");
+		if (!model) throw new Error("Gemini 4 Neon is missing from neon-gemini");
 		const result = await streamNeonGemini(model, context, {
 			apiKey: "fake-neon-token", env: { NEON_AI_GATEWAY_BASE_URL: baseUrl },
 			temperature: 0.3, reasoning: "high",
@@ -40,7 +41,7 @@ describe("native Neon Gemini", () => {
 		}).result();
 		expect(result).toMatchObject({ stopReason: "stop", content: [{ type: "text", text: "OK" }] });
 		const request = requests[0]!;
-		expect(request.url).toMatch(/^https:\/\/gateway\.example\/gemini\/v1beta\/models\/gemini-4-argon:streamGenerateContent\?alt=sse$/);
+		expect(request.url).toMatch(/^https:\/\/gateway\.example\/gemini\/v1beta\/models\/gemini-4-neon:streamGenerateContent\?alt=sse$/);
 		expect(request.headers.get("authorization")).toBe("Bearer fake-neon-token");
 		expect(request.headers.get("x-goog-api-key")).toBe("unused");
 		await expect(request.json()).resolves.toMatchObject({
