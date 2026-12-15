@@ -6,6 +6,7 @@ All notable changes to `pi-provider-neon-ai-gateway` are documented here. Versio
 
 ### Added
 
+- `/neon-models live` lists models enabled on the configured Gateway without changing the model picker. `/neon-usage [project-id]` shows seven days of Neon-reported token counts by project or branch on eligible paid plans.
 - Optional `neon_search` tool with OpenAI and Gemini backends, source links, and persistent `/neon-search` controls. The tool defaults to off.
 - Gemini 4 Neon on `neon-gemini` in all-endpoints mode, with native temperature and thinking controls. Gemini 4 Hydrogen stays on Chat Completions.
 - Opt-in `neon-gemini` provider for Gemini 4 Argon and Carbon in the all-endpoints catalog, with native temperature and thinking controls. The default chat routes stay unchanged. If you use stored credentials, run `/neon-login` again, then `/reload`.

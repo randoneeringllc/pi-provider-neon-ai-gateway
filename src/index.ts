@@ -23,6 +23,7 @@ import { registerNeonAccountCommands, registerNeonSpendingLimitCommand } from ".
 import { registerNeonAlertHooks } from "./alerts.js";
 import { registerNeonAuthCommands } from "./auth.js";
 import { NEON_AI_GATEWAY_BASE_URL_ENV, NEON_AI_GATEWAY_TOKEN_ENV, NEON_GEMINI_PROVIDER_ID } from "./config.js";
+import { registerNeonUsageCommand } from "./gateway-info.js";
 import { GEMINI_MODELS, streamNeonGemini } from "./gemini.js";
 import { ANTHROPIC_MODELS, RESPONSES_MODELS } from "./models.js";
 import { registerNeonDecisionTool } from "./decision-tool.js";
@@ -88,5 +89,6 @@ export default function (pi: ExtensionAPI): void {
 	registerNeonSpendingLimitCommand(pi);
 	registerNeonRateLimitHook(pi);
 	registerNeonModelCostCommand(pi);
+	registerNeonUsageCommand(pi);
 	registerNeonOrgCommand(pi);
 }

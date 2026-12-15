@@ -2,6 +2,8 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { Model } from "@earendil-works/pi-ai";
 import { NEON_MODELS } from "./models.js";
 
+import { formatLiveNeonModels } from "./gateway-info.js";
+
 export interface NeonModelCost {
 	input: number;
 	output: number;
@@ -37,9 +39,22 @@ export function formatNeonModelCatalog(): string {
 
 export function registerNeonModelCostCommand(pi: ExtensionAPI): void {
 	pi.registerCommand("neon-models", {
-		description: "List Neon models with input and output pricing",
-		handler: async (_args, ctx) => {
-			ctx.ui.notify(formatNeonModelCatalog(), "info");
+		description: "List bundled Neon model prices, or use live to see which models the Gateway enables",
+		handler: async (args, ctx) => {
+			const mode = args.trim().toLowerCase();
+			if (!mode) {
+				ctx.ui.notify(formatNeonModelCatalog(), "info");
+				return;
+			}
+			if (mode !== "live") {
+				ctx.ui.notify("Usage: /neon-models [live]", "warning");
+				return;
+			}
+			try {
+				ctx.ui.notify(await formatLiveNeonModels(), "info");
+			} catch (error) {
+				ctx.ui.notify(error instanceof Error ? error.message : "Neon model lookup failed.", "warning");
+			}
 		},
 	});
 }
