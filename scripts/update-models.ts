@@ -114,9 +114,6 @@ interface ResponsesModelSpec {
  */
 // Shared models with a live-verified Responses tool round trip.
 const SHARED_RESPONSES_EFFORTS: Record<string, readonly string[]> = {
-	"gpt-5": ["minimal", "low", "medium", "high"],
-	"gpt-5-mini": ["minimal", "low", "medium", "high"],
-	"gpt-5-nano": ["minimal", "low", "medium", "high"],
 	"gpt-5-1": ["none", "low", "medium", "high"],
 	"gpt-5-2": ["none", "low", "medium", "high", "xhigh"],
 	"gpt-5-4": ["none", "low", "medium", "high", "xhigh"],

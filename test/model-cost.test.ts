@@ -29,15 +29,15 @@ describe("formatModelCost", () => {
 
 describe("findNeonModel", () => {
 	it("finds a model by id", () => {
-		expect(findNeonModel("gpt-5-mini")?.id).toBe("gpt-5-mini");
+		expect(findNeonModel("gpt-5-4-mini")?.id).toBe("gpt-5-4-mini");
 	});
 
 	it("accepts a neon/qualified id", () => {
-		expect(findNeonModel("neon/gpt-5-mini")?.id).toBe("gpt-5-mini");
+		expect(findNeonModel("neon/gpt-5-4-mini")?.id).toBe("gpt-5-4-mini");
 	});
 
 	it("matches ids case-insensitively", () => {
-		expect(findNeonModel("GPT-5-MINI")?.id).toBe("gpt-5-mini");
+		expect(findNeonModel("GPT-5-4-MINI")?.id).toBe("gpt-5-4-mini");
 	});
 
 	it("returns undefined for unknown models", () => {
@@ -49,7 +49,7 @@ describe("formatNeonModelCatalog", () => {
 	it("lists every Neon model with pricing", () => {
 		const catalog = formatNeonModelCatalog();
 		expect(catalog).toContain("Neon models:");
-		expect(catalog).toContain("gpt-5-mini");
+		expect(catalog).toContain("gpt-5-4-mini");
 		expect(catalog).toContain("$0.25 / 1M");
 		expect(catalog.split("\n").filter((line) => line.startsWith("  ") && !line.startsWith("  Use ")).length).toBe(NEON_MODELS.length);
 	});

@@ -1,7 +1,7 @@
 /**
  * Live gateway checks. Requires NEON_AI_GATEWAY_TOKEN and NEON_AI_GATEWAY_BASE_URL.
  *
- * npm run test:smoke -- gpt-5-mini
+ * npm run test:smoke -- gpt-5-4-mini
  * npm run test:smoke -- claude-sonnet-4-6 --provider neon
  * npm run test:smoke -- claude-sonnet-4-6 --provider neon-anthropic --tools
  * npm run test:smoke -- gpt-6-luna --tools --thinking

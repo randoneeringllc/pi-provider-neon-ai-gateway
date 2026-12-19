@@ -23,6 +23,18 @@ describe("context-tier costs", () => {
 
 describe("NEON_MODELS", () => {
 	it.each([
+		["gpt-5", "gpt-5-4"],
+		["gpt-5-mini", "gpt-5-4-mini"],
+		["gpt-5-nano", "gpt-5-4-nano"],
+	])("replaces retired %s with %s in both catalogs", (retired, replacement) => {
+		for (const models of [NEON_MODELS, RESPONSES_MODELS]) {
+			expect(models.some((model) => model.id === retired)).toBe(false);
+			expect(models.some((model) => model.id === replacement)).toBe(true);
+		}
+		expect(isKnownNeonModel(`databricks-${retired}`)).toBe(false);
+	});
+
+	it.each([
 		{ id: "gpt-6-1-terra", name: "GPT-6.1 Terra", contextWindow: 1_050_000, maxTokens: 128_000,
 			cost: { input: 1, output: 5, cacheRead: 0.05, cacheWrite: 1.25 } },
 		{ id: "claude-fable-5-2", name: "Claude Fable 5.2", contextWindow: 1_000_000, maxTokens: 128_000,
@@ -127,7 +139,7 @@ describe("NEON_MODELS", () => {
 
 	it("contains the well-known launch models", () => {
 		const ids = new Set(NEON_MODELS.map((m) => m.id));
-		for (const id of ["gpt-5", "gpt-5-mini", "gemini-3-6-flash", "gpt-oss-120b", "llama-4-maverick", "kimi-k3"]) {
+		for (const id of ["gpt-5-4", "gpt-5-4-mini", "gemini-3-6-flash", "gpt-oss-120b", "llama-4-maverick", "kimi-k3"]) {
 			expect(ids.has(id), `expected ${id} to be present`).toBe(true);
 		}
 	});
@@ -140,8 +152,8 @@ describe("NEON_MODELS", () => {
 
 describe("isKnownNeonModel", () => {
 	it("returns true for known ids", () => {
-		expect(isKnownNeonModel("gpt-5")).toBe(true);
-		expect(isKnownNeonModel("databricks-gpt-5")).toBe(true);
+		expect(isKnownNeonModel("gpt-5-4")).toBe(true);
+		expect(isKnownNeonModel("databricks-gpt-5-4")).toBe(true);
 	});
 
 	it("returns false for unknown ids", () => {
@@ -168,9 +180,6 @@ describe("MODEL_CAPABILITIES", () => {
 
 	it("marks the temperature-less models the upstream contract names", () => {
 		for (const id of [
-			"gpt-5",
-			"gpt-5-mini",
-			"gpt-5-nano",
 			"gpt-5-5",
 			"gpt-5-6-luna",
 			"gpt-5-6-sol",

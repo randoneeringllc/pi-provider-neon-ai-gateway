@@ -243,7 +243,7 @@ describe("transformNeonPayload", () => {
 
 	describe("upstream metadata layer", () => {
 		it("strips temperature and top_p when upstream marks temperature unsupported", () => {
-			for (const id of ["gpt-5", "gpt-5-6-luna", "gpt-6-astra"]) {
+			for (const id of ["gpt-5-5", "gpt-5-6-luna", "gpt-6-astra"]) {
 				const result = transformNeonPayload(
 					withBase({ temperature: 0.7, top_p: 0.9 }),
 					id,
@@ -389,10 +389,10 @@ describe("transformNeonPayload", () => {
 			expect(JSON.stringify(original)).toBe(snapshot);
 		});
 
-		it("keeps max_completion_tokens for gpt-5-mini", () => {
+		it("keeps max_completion_tokens for gpt-5-4-mini", () => {
 			const result = transformNeonPayload(
 				withBase({ max_completion_tokens: 512 }),
-				"gpt-5-mini",
+				"gpt-5-4-mini",
 			) as Record<string, unknown>;
 			expect(result.max_completion_tokens).toBe(512);
 			expect(result.max_tokens).toBeUndefined();

@@ -45,7 +45,7 @@ describe("preferred Neon model catalog", () => {
 			expect(chat.some((m) => m.id === id), id).toBe(false);
 			expect(responses.some((m) => m.id === id), id).toBe(true);
 		}
-		expect(chat.some((m) => m.id === "gpt-5-mini")).toBe(false);
+		expect(chat.some((m) => m.id === "gpt-5-4-mini")).toBe(false);
 		expect(chat.some((m) => m.id === "claude-sonnet-4-5")).toBe(false);
 	});
 
@@ -60,7 +60,7 @@ describe("preferred Neon model catalog", () => {
 		expect(reloaded.providers.get("neon")!.models.map((m) => m.id)).toEqual(NEON_MODELS.map((m) => m.id));
 		expect(reloaded.providers.get("neon-gemini")!.models.map((m) => m.id)).toEqual(["gemini-4-argon", "gemini-4-carbon", "gemini-4-neon"]);
 		await command(reloaded, "preferred");
-		expect(harness().providers.get("neon")!.models.some((m) => m.id === "gpt-5-mini")).toBe(false);
+		expect(harness().providers.get("neon")!.models.some((m) => m.id === "gpt-5-4-mini")).toBe(false);
 	});
 
 	it("defaults to preferred mode for malformed settings and does not write on status", async () => {
@@ -76,12 +76,12 @@ describe("preferred Neon model catalog", () => {
 		const app = harness();
 		await command(app, "all");
 		expect(app.notifications.join(" ")).toMatch(/could not save/i);
-		expect(harness().providers.get("neon")!.models.some((m) => m.id === "gpt-5-mini")).toBe(false);
+		expect(harness().providers.get("neon")!.models.some((m) => m.id === "gpt-5-4-mini")).toBe(false);
 	});
 
 	it("does not change catalog on an invalid command", async () => {
 		const app = harness(); await command(app, "unknown");
 		expect(app.notifications.join(" ")).toMatch(/preferred.*all.*status/i);
-		expect(harness().providers.get("neon")!.models.some((m) => m.id === "gpt-5-mini")).toBe(false);
+		expect(harness().providers.get("neon")!.models.some((m) => m.id === "gpt-5-4-mini")).toBe(false);
 	});
 });

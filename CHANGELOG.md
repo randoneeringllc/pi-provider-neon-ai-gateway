@@ -39,6 +39,7 @@ All notable changes to `pi-provider-neon-ai-gateway` are documented here. Versio
 
 ### Changed
 
+- Removed the retired `gpt-5`, `gpt-5-mini`, and `gpt-5-nano` models from Chat Completions and Responses. Use `gpt-5-4`, `gpt-5-4-mini`, and `gpt-5-4-nano` instead. The default smoke test now uses `gpt-5-4-mini`.
 - The chat catalog no longer lists `deepseek-v4-1-flash`, which is absent from Neon's published catalog.
 - Regenerated the model catalog and removed Inkling, which no longer appears in Neon's catalog.
 - The default model catalog shows one preferred endpoint per model: Responses for supported OpenAI models, native Anthropic Messages for Claude, and Chat Completions for other models.

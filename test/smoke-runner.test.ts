@@ -117,8 +117,9 @@ function streamOptions(fetch: FetchFunction): SimpleStreamOptions {
 }
 
 describe("smoke arguments and routing", () => {
-	it("keeps the existing defaults", () => {
-		expect(parseSmokeArgs([])).toEqual({ modelId: "gpt-5-mini", thinking: false, tools: false });
+	it("defaults to GPT-5.4 Mini on Chat Completions", () => {
+		expect(parseSmokeArgs([])).toEqual({ modelId: "gpt-5-4-mini", thinking: false, tools: false });
+		expect(selectSmokeModel(parseSmokeArgs([])).provider).toBe("neon");
 		expect(selectSmokeModel(parseSmokeArgs(["claude-sonnet-4-6"])).provider).toBe("neon-anthropic");
 	});
 
@@ -134,7 +135,7 @@ describe("smoke arguments and routing", () => {
 		["--provider", "other"],
 		["--provider=neon-extra"],
 		["--unknown"],
-		["gpt-5-mini", "gpt-6-luna"],
+		["gpt-5-4-mini", "gpt-6-luna"],
 		["--provider=neon", "--provider=neon-anthropic"],
 	])("rejects invalid arguments before calling a gateway (%j)", (...args) => {
 		expect(() => parseSmokeArgs(args)).toThrow();
@@ -177,7 +178,7 @@ describe("neon-responses routing", () => {
 	});
 
 	it("keeps the chat and Anthropic defaults for other models", () => {
-		expect(selectSmokeModel(parseSmokeArgs(["gpt-5-mini"])).provider).toBe("neon");
+		expect(selectSmokeModel(parseSmokeArgs(["gpt-5-4-mini"])).provider).toBe("neon");
 		expect(selectSmokeModel(parseSmokeArgs(["claude-sonnet-4-6"])).provider).toBe("neon-anthropic");
 	});
 
@@ -199,7 +200,7 @@ describe("neon-responses routing", () => {
 	});
 
 	it("accepts --provider neon-responses for the Responses-capable chat models", () => {
-		for (const id of ["gpt-5", "gpt-5-mini", "gpt-5-nano", "gpt-5-1", "gpt-5-2", "gpt-5-4", "gpt-5-4-mini", "gpt-5-4-nano", "gpt-5-5", "gpt-5-6-luna", "gpt-5-6-sol", "gpt-5-6-terra", "gpt-6-1-sol", "gpt-6-astra"]) {
+		for (const id of ["gpt-5-1", "gpt-5-2", "gpt-5-4", "gpt-5-4-mini", "gpt-5-4-nano", "gpt-5-5", "gpt-5-6-luna", "gpt-5-6-sol", "gpt-5-6-terra", "gpt-6-1-sol", "gpt-6-astra"]) {
 			const model = selectSmokeModel(parseSmokeArgs([id, "--provider=neon-responses"]));
 			expect(model.provider, id).toBe("neon-responses");
 			expect(model.api, id).toBe("openai-responses");
