@@ -260,19 +260,19 @@ describe("RESPONSES_MODELS", () => {
 	});
 
 	it("generates live-verified shared models from upstream metadata and keeps chat entries", () => {
-		const model: UpstreamModel = { id: "gpt-5", name: "GPT-5", released: true, reasoning: true, tool_call: true, temperature: false, modalities: { input: ["text", "image"] }, limit: { context: 400000, output: 128000 }, cost: { input: 1.25, output: 10, cache_read: 0.125 }, reasoning_options: [{ type: "effort", values: ["minimal", "low", "medium", "high"] }] };
+		const model: UpstreamModel = { id: "gpt-5-4-mini", name: "GPT-5.4 Mini", released: true, reasoning: true, tool_call: true, temperature: false, modalities: { input: ["text", "image"] }, limit: { context: 400000, output: 128000 }, cost: { input: 0.75, output: 4.5, cache_read: 0.075 }, reasoning_options: [{ type: "effort", values: ["none", "low", "medium", "high", "xhigh"] }] };
 		const source = buildModelsSource([model]);
-		const block = responsesEntryBlock(source, "gpt-5");
-		expect(block).toContain('off: "minimal"');
-		expect(block).toContain('minimal: "minimal"');
+		const block = responsesEntryBlock(source, "gpt-5-4-mini");
+		expect(block).toContain('off: "none"');
+		expect(block).toContain('minimal: "low"');
 		expect(block).toContain("context: 400_000");
-		expect(block).toContain("input: 1.25, output: 10, cacheRead: 0.125");
-		expect(source.slice(source.indexOf("export const NEON_MODELS"), source.indexOf("export interface NeonModelCapabilities"))).toContain('id: "gpt-5"');
+		expect(block).toContain("input: 0.75, output: 4.5, cacheRead: 0.075");
+		expect(source.slice(source.indexOf("export const NEON_MODELS"), source.indexOf("export interface NeonModelCapabilities"))).toContain('id: "gpt-5-4-mini"');
 	});
 
 	it("does not expose unavailable or unreleased shared Responses models", () => {
-		const source = buildModelsSource([{ id: "gpt-5-nano", released: false, reasoning_options: [{ type: "effort", values: ["minimal", "low", "medium", "high"] }] }]);
-		expect(responsesEntryBlock(source, "gpt-5-nano")).toBe("");
+		const source = buildModelsSource([{ id: "gpt-5-4-nano", released: false, reasoning_options: [{ type: "effort", values: ["none", "low", "medium", "high", "xhigh"] }] }]);
+		expect(responsesEntryBlock(source, "gpt-5-4-nano")).toBe("");
 	});
 	it("exposes exactly the two Responses-only models on the neon-responses provider", () => {
 		const source = buildModelsSource([codexFixture, proFixture, fixture]);
@@ -281,7 +281,7 @@ describe("RESPONSES_MODELS", () => {
 		expect(source).toContain('provider: "neon-responses"');
 		expect(responsesEntryBlock(source, "gpt-5-3-codex")).not.toBe("");
 		expect(responsesEntryBlock(source, "gpt-5-5-pro")).not.toBe("");
-		expect(responsesEntryBlock(source, "gpt-5")).toBe("");
+		expect(responsesEntryBlock(source, "gpt-5-4-mini")).toBe("");
 	});
 
 	it("carries upstream pricing and limits for the Responses models", () => {

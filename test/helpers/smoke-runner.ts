@@ -20,7 +20,7 @@ export interface SmokeOptions {
 const SMOKE_TEXT = "smoke test ok";
 
 export function parseSmokeArgs(args: string[]): SmokeOptions {
-	const options: SmokeOptions = { modelId: "gpt-5-mini", thinking: false, tools: false };
+	const options: SmokeOptions = { modelId: "gpt-5-4-mini", thinking: false, tools: false };
 	let hasModel = false;
 	for (let i = 0; i < args.length; i++) {
 		const arg = args[i]!;
