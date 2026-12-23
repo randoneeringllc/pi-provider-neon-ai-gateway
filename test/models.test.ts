@@ -93,6 +93,38 @@ describe("NEON_MODELS", () => {
 		expect(isKnownNeonModel(`DATABRICKS-${expected.id.toUpperCase()}`)).toBe(true);
 	});
 
+	it.each([
+		{ id: "claude-opus-5-6", name: "Claude Opus 5.6", input: ["text", "image"], contextWindow: 1_000_000, maxTokens: 128_000,
+			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, caps: { temperature: false, toolCall: true } },
+		{ id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6", input: ["text", "image"], contextWindow: 1_000_000, maxTokens: 128_000,
+			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, caps: { temperature: false, toolCall: true } },
+		{ id: "deepseek-v4-1-flash-1017", name: "DeepSeek V4.1 Flash (1017)", input: ["text", "image"], contextWindow: 1_048_576, maxTokens: 384_000,
+			cost: { input: 0.3, output: 1.2, cacheRead: 0.01, cacheWrite: 0 }, caps: { temperature: true, toolCall: true } },
+		{ id: "deepseek-v4-1-flash-1017-fast", name: "DeepSeek V4.1 Flash 1017 Fast", input: ["text", "image"], contextWindow: 1_048_576, maxTokens: 384_000,
+			cost: { input: 0.6, output: 2.4, cacheRead: 0.014, cacheWrite: 0 }, caps: { temperature: true, toolCall: true } },
+		{ id: "deepseek-v4-1-flash-1214-fast", name: "DeepSeek V4.1 Flash 1214 Fast", input: ["text", "image"], contextWindow: 1_048_576, maxTokens: 393_216,
+			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, caps: { temperature: true, toolCall: true } },
+		{ id: "gemini-helium", name: "Gemini Helium", input: ["text", "image"], contextWindow: 1_000_000, maxTokens: 8192,
+			cost: { input: 1.5, output: 7.5, cacheRead: 0.075, cacheWrite: 0 }, caps: { temperature: false, toolCall: true } },
+		{ id: "glm-5-4", name: "GLM 5.4", input: ["text", "image"], contextWindow: 1_048_576, maxTokens: 262_144,
+			cost: { input: 1.4, output: 4.4, cacheRead: 0.26, cacheWrite: 0 }, caps: { temperature: true, toolCall: true } },
+		{ id: "gpt-6-2-astra", name: "GPT-6.2 Astra", input: ["text", "image"], contextWindow: 1_050_000, maxTokens: 128_000,
+			cost: { input: 8, output: 40, cacheRead: 0.4, cacheWrite: 10, tiers: [{ inputTokensAbove: 272000, input: 16, output: 60, cacheRead: 0.8, cacheWrite: 20 }] },
+			caps: { temperature: false, toolCall: false } },
+		{ id: "gpt-6-2-sol", name: "GPT-6.2 Sol", input: ["text", "image"], contextWindow: 1_050_000, maxTokens: 128_000,
+			cost: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5, tiers: [{ inputTokensAbove: 272000, input: 4, output: 15, cacheRead: 0.2, cacheWrite: 5 }] },
+			caps: { temperature: false, toolCall: false } },
+		{ id: "gpt-6-3-astra", name: "GPT-6.3 Astra", input: ["text", "image"], contextWindow: 1_050_000, maxTokens: 128_000,
+			cost: { input: 8, output: 40, cacheRead: 0.4, cacheWrite: 10, tiers: [{ inputTokensAbove: 272000, input: 16, output: 60, cacheRead: 0.8, cacheWrite: 20 }] },
+			caps: { temperature: false, toolCall: false } },
+		{ id: "kimi-k3-1-pro-fast", name: "Kimi K3.1 Pro Fast", input: ["text", "image"], contextWindow: 1_048_576, maxTokens: 65_536,
+			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, caps: { temperature: true, toolCall: true } },
+	])("registers new chat model $id with upstream limits, prices, and capabilities", ({ caps, ...expected }) => {
+		expect(NEON_MODELS.find((model) => model.id === expected.id)).toMatchObject({ ...expected, reasoning: true });
+		expect(MODEL_CAPABILITIES[expected.id]).toEqual(caps);
+		expect(isKnownNeonModel(`databricks-${expected.id}`)).toBe(true);
+	});
+
 	it("does not expose Gemini image generators as chat models", () => {
 		for (const id of ["gemini-3-pro-image", "gemini-3-1-flash-image", "gemini-nano-banana-2-1"]) {
 			expect(isKnownNeonModel(id)).toBe(false);
@@ -100,13 +132,14 @@ describe("NEON_MODELS", () => {
 	});
 
 	it("does not expose decision models through the chat lookup", () => {
-		for (const id of ["typesafeai-jev-1-14-0", "openjev-qwen35-4b"]) {
+		for (const id of ["typesafeai-jev-1-14-0", "typesafeai-jev-1-16-0", "openjev-qwen35-4b"]) {
 			expect(isKnownNeonModel(id)).toBe(false);
 			expect(isKnownNeonModel(`databricks-${id}`)).toBe(false);
 		}
 		expect(DECISION_MODELS).toEqual([
 			{ id: "openjev-qwen35-4b", name: "OpenJev (Qwen 3.5 4B)", inputCost: 0.042 },
 			{ id: "typesafeai-jev-1-14-0", name: "Jev 1.14", inputCost: 0.042 },
+			{ id: "typesafeai-jev-1-16-0", name: "Jev 1.16", inputCost: 0.042 },
 		]);
 	});
 

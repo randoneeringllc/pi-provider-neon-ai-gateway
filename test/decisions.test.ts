@@ -115,6 +115,13 @@ describe("requestNeonDecision", () => {
 		expect(JSON.parse(String(fake.mock.calls[0]![1]?.body))).toMatchObject({ model: "openjev-qwen35-4b", state: { message: "Refund", tags: [1, true, null] } });
 	});
 
+	it("sends Jev 1.16 requests and names it in unsupported-model errors", async () => {
+		const fake = respond({ ...reply, model: "typesafeai-jev-1-16-0" });
+		await requestNeonDecision({ ...params, model: "typesafeai-jev-1-16-0" }, { processEnv: env });
+		expect(JSON.parse(String(fake.mock.calls[0]![1]?.body))).toMatchObject({ model: "typesafeai-jev-1-16-0" });
+		await expect(requestNeonDecision({ ...params, model: "jev-latest" }, { processEnv: env })).rejects.toThrow(/typesafeai-jev-1-16-0/);
+	});
+
 	it("supports yes/no criteria and literal token overrides", async () => {
 		const fake = respond();
 		await requestNeonDecision({ ...params, questions: { ...params.questions, refund: { ...params.questions.refund, criteria: { true: "Refund", false: "No refund" } } } }, { processEnv: env, apiKey: "nt_live_override" });

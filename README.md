@@ -292,10 +292,12 @@ Relative paths resolve from the session working directory.
 The tool reads and sends file contents to Neon; images count as billed input tokens.
 Image files must total at most 24 MiB and the complete request must fit within 32 MiB.
 Jev 1.14 requires images at least 280 × 280 pixels; OpenJev accepts smaller images.
+Neon has not documented image limits for Jev 1.16 yet.
 
 | Model | Selection | Input price per million tokens |
 |---|---|---|
 | Jev 1.14 | Default, or `"model": "typesafeai-jev-1-14-0"` | $0.042 |
+| Jev 1.16 | `"model": "typesafeai-jev-1-16-0"` | $0.042 |
 | OpenJev (Qwen 3.5 4B) | `"model": "openjev-qwen35-4b"` | $0.042 |
 
 Calls reuse `/neon-login` credentials or `NEON_AI_GATEWAY_TOKEN` and `NEON_AI_GATEWAY_BASE_URL`.
@@ -317,17 +319,19 @@ On Responses, GPT-6 Luna and Sol use `low` effort when Pi thinking is off becaus
 These shared models remain available on chat completions in `/neon-catalog all` mode.
 `gpt-6-1-sol` and `gpt-6-astra` also live on `neon-responses`: their chat upstream rejects function tools with every reasoning effort, including `none`, so tool use needs the Responses endpoint. Their chat entries stay for text-only use in `all` mode.
 
-- **Anthropic**: claude-fable-5, claude-fable-5-1, claude-fable-5-2, claude-haiku-4-5, claude-haiku-5-5, claude-opus-4-1, claude-opus-4-5, claude-opus-4-6, claude-opus-4-7, claude-opus-4-8, claude-opus-5, claude-opus-5-5, claude-sonnet-4-5, claude-sonnet-4-6, claude-sonnet-5, claude-sonnet-5-5
-- **OpenAI**: gpt-5-1, gpt-5-2, gpt-5-4, gpt-5-4-mini, gpt-5-4-nano, gpt-5-5, gpt-5-6-luna, gpt-5-6-sol, gpt-5-6-terra, gpt-6-1-sol, gpt-6-1-terra, gpt-6-astra, gpt-6-luna, gpt-6-sol, gpt-oss-120b, gpt-oss-20b; plus `gpt-5-3-codex` and `gpt-5-5-pro` on `neon-responses`
-- **Google**: gemini-3-1-flash-lite, gemini-3-1-pro, gemini-3-5-flash, gemini-3-5-flash-lite, gemini-3-6-flash, gemini-3-7-flash, gemini-3-8-flash, gemini-3-flash, gemini-4-argon, gemini-4-carbon, gemini-4-hydrogen, gemini-4-neon, gemma-3-12b
+- **Anthropic**: claude-fable-5, claude-fable-5-1, claude-fable-5-2, claude-haiku-4-5, claude-haiku-5-5, claude-opus-4-1, claude-opus-4-5, claude-opus-4-6, claude-opus-4-7, claude-opus-4-8, claude-opus-5, claude-opus-5-5, claude-opus-5-6, claude-sonnet-4-5, claude-sonnet-4-6, claude-sonnet-5, claude-sonnet-5-5, claude-sonnet-5-6
+- **OpenAI**: gpt-5-1, gpt-5-2, gpt-5-4, gpt-5-4-mini, gpt-5-4-nano, gpt-5-5, gpt-5-6-luna, gpt-5-6-sol, gpt-5-6-terra, gpt-6-1-sol, gpt-6-1-terra, gpt-6-2-astra, gpt-6-2-sol, gpt-6-3-astra, gpt-6-astra, gpt-6-luna, gpt-6-sol, gpt-oss-120b, gpt-oss-20b; plus `gpt-5-3-codex` and `gpt-5-5-pro` on `neon-responses`
+- **Google**: gemini-3-1-flash-lite, gemini-3-1-pro, gemini-3-5-flash, gemini-3-5-flash-lite, gemini-3-6-flash, gemini-3-7-flash, gemini-3-8-flash, gemini-3-flash, gemini-4-argon, gemini-4-carbon, gemini-4-hydrogen, gemini-4-neon, gemini-helium, gemma-3-12b
 - **Meta**: llama-4-maverick, meta-llama-3-1-8b-instruct, meta-llama-3-3-70b-instruct
 - **xAI**: grok-4-6, grok-4-7
-- **Moonshot**: kimi-k3, kimi-k3-1-pro
+- **Moonshot**: kimi-k3, kimi-k3-1-pro, kimi-k3-1-pro-fast
+- **DeepSeek**: deepseek-v4-1-flash-1017, deepseek-v4-1-flash-1017-fast, deepseek-v4-1-flash-1214-fast
 - **Alibaba**: qwen3-next-80b-a3b-instruct, qwen35-122b-a10b
-- **ZhipuAI**: glm-5-2, glm-5-3, glm-5-3-flash
-- **TypeSafe decisions**: Jev 1.14 and OpenJev through the optional `neon_decide` tool, separate from chat
+- **ZhipuAI**: glm-5-2, glm-5-3, glm-5-3-flash, glm-5-4
+- **TypeSafe decisions**: Jev 1.14, Jev 1.16, and OpenJev through the optional `neon_decide` tool, separate from chat
 
 Claude models use native Anthropic Messages on `neon-anthropic`; chat completions on `neon` are available in `all` mode.
+Claude Opus 5.6 and Claude Sonnet 5.6 use chat completions on `neon` until Neon lists them for Anthropic Messages.
 OpenAI Responses models use `neon-responses`; TypeSafe decision models use `neon_decide`.
 This list is a snapshot; the generated catalog is the source of truth, so check `/neon-models` or `pi --list-models` for the current set.
 
