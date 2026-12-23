@@ -209,7 +209,7 @@ export async function requestNeonDecision(value: unknown, options: DecisionReque
 		signal.throwIfAborted();
 		response = await fetch(`${baseUrl}/systemone`, {
 			method: "POST", redirect: "error", signal,
-			headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(assets && model === "typesafeai-jev-1-14-0" ? { "TypeSafe-Danger-Zone-Images": "true" } : {}) }, body,
+			headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(assets && model.startsWith("typesafeai-jev-") ? { "TypeSafe-Danger-Zone-Images": "true" } : {}) }, body,
 		});
 		if (response.ok) {
 			try { payload = await response.json(); }

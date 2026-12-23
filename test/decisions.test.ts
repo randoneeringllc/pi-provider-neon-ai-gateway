@@ -49,6 +49,16 @@ describe("requestNeonDecision", () => {
 		expect(new Headers(init.headers).get("TypeSafe-Danger-Zone-Images")).toBe("true");
 	});
 
+	it("opts Jev 1.16 into images with the same header as Jev 1.14", async () => {
+		const directory = mkdtempSync(join(tmpdir(), "neon-decision-image-"));
+		writeFileSync(join(directory, "photo.png"), Buffer.from("89504e470d0a1a0a01020304", "hex"));
+		const fake = respond({ ...reply, model: "typesafeai-jev-1-16-0" });
+		await requestNeonDecision({ ...params, state: { photo: "img-1" }, images: { "img-1": "photo.png" }, model: "typesafeai-jev-1-16-0" }, { processEnv: env, cwd: directory });
+		const init = fake.mock.calls[0]![1]!;
+		expect(JSON.parse(String(init.body)).model).toBe("typesafeai-jev-1-16-0");
+		expect(new Headers(init.headers).get("TypeSafe-Danger-Zone-Images")).toBe("true");
+	});
+
 	it("encodes JPEG assets for OpenJev without the Jev image header", async () => {
 		const directory = mkdtempSync(join(tmpdir(), "neon-decision-image-"));
 		const bytes = Buffer.from("ffd8ff010203", "hex");
