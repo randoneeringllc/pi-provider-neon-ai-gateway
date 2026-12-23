@@ -200,6 +200,9 @@ describe("streamNeonResponses", () => {
 	it.each([
 		{ id: "gpt-6-luna", reasoning: undefined, stripsSampling: true },
 		{ id: "gpt-6-sol", reasoning: undefined, stripsSampling: true },
+		{ id: "gpt-6-1-sol", reasoning: undefined, stripsSampling: true },
+		{ id: "gpt-6-1-sol", reasoning: "high" as const, stripsSampling: true },
+		{ id: "gpt-6-astra", reasoning: "max" as const, stripsSampling: true },
 		{ id: "gpt-6-2-astra", reasoning: undefined, stripsSampling: true },
 		{ id: "gpt-6-2-sol", reasoning: "high" as const, stripsSampling: true },
 		{ id: "gpt-6-3-astra", reasoning: undefined, stripsSampling: true },
