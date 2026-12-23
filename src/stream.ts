@@ -635,7 +635,7 @@ export function streamNeonAnthropic(
 	return anthropicMessagesApi().streamSimple(resolvedModel, transcript, wrappedOptions);
 }
 
-const RESPONSES_SAMPLING_REJECTING_MODELS = new Set(["gpt-6-luna", "gpt-6-sol", "gpt-6-2-astra", "gpt-6-2-sol", "gpt-6-3-astra"]);
+const RESPONSES_SAMPLING_REJECTING_MODELS = new Set(["gpt-6-luna", "gpt-6-sol", "gpt-6-1-sol", "gpt-6-astra", "gpt-6-2-astra", "gpt-6-2-sol", "gpt-6-3-astra"]);
 
 function transformNeonResponsesPayload(value: unknown, modelId: string): unknown {
 	if (!isRecord(value)) return value;
