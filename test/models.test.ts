@@ -12,6 +12,25 @@ describe("context-tier costs", () => {
 		expect(usage.cost.cacheRead).toBeCloseTo(0.0288);
 	});
 
+	it.each(["grok-4-6", "grok-4-7"])("applies the published 200k-token tier for %s", (id) => {
+		const model = NEON_MODELS.find((entry) => entry.id === id)!;
+		expect(model.cost).toMatchObject({ input: 2, output: 6, cacheRead: 0.5, cacheWrite: 0 });
+		const usage: Usage = { input: 200_000, output: 1_000_000, cacheRead: 0, cacheWrite: 0, totalTokens: 1_200_000, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } };
+		const base = calculateCost(model, usage);
+		expect(base.input).toBeCloseTo(0.4);
+		expect(base.output).toBeCloseTo(6);
+		usage.input++;
+		const tiered = calculateCost(model, usage);
+		expect(tiered.input).toBeCloseTo(0.800004);
+		expect(tiered.output).toBeCloseTo(12);
+	});
+
+	it("uses Claude Sonnet 5.5's published cache-read rate on chat and Anthropic Messages", () => {
+		for (const model of [NEON_MODELS, ANTHROPIC_MODELS].map((list) => list.find((entry) => entry.id === "claude-sonnet-5-5")!)) {
+			expect(model.cost).toMatchObject({ input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 });
+		}
+	});
+
 	it("applies Responses and Anthropic tier metadata", () => {
 		const responses = RESPONSES_MODELS.find((entry) => entry.id === "gpt-5-5-pro")!;
 		const anthropic = ANTHROPIC_MODELS.find((entry) => entry.id === "claude-haiku-5-5")!;
@@ -84,7 +103,7 @@ describe("NEON_MODELS", () => {
 		{ id: "gemini-4-neon", name: "Gemini 4 Neon", input: ["text", "image"],
 			cost: { input: 3, output: 15, cacheRead: 0.15, cacheWrite: 0 } },
 		{ id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen", input: ["text"],
-			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } },
+			cost: { input: 1.5, output: 7.5, cacheRead: 0.075, cacheWrite: 0 } },
 	])("registers $id with published limits, prices, and capabilities", (expected) => {
 		expect(NEON_MODELS.find((model) => model.id === expected.id)).toMatchObject({
 			...expected, reasoning: true, contextWindow: 1_048_576, maxTokens: 65_536,

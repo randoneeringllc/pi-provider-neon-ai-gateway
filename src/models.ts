@@ -219,7 +219,7 @@ export const NEON_MODELS: Model<"openai-completions">[] = [
 		input: ["text", "image"],
 		context: 1_000_000,
 		output: 128_000,
-		cost: { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 },
+		cost: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
 	}),
 	m({
 		id: "claude-sonnet-5-6",
@@ -354,7 +354,7 @@ export const NEON_MODELS: Model<"openai-completions">[] = [
 		input: ["text"],
 		context: 1_048_576,
 		output: 65_536,
-		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		cost: { input: 1.5, output: 7.5, cacheRead: 0.075, cacheWrite: 0 },
 	}),
 	m({
 		id: "gemini-4-neon",
@@ -597,7 +597,7 @@ export const NEON_MODELS: Model<"openai-completions">[] = [
 		input: ["text", "image"],
 		context: 500_000,
 		output: 524_288,
-		cost: { input: 2, output: 6, cacheRead: 0.5, cacheWrite: 0 },
+		cost: { input: 2, output: 6, cacheRead: 0.5, cacheWrite: 0, tiers: [{ inputTokensAbove: 200000, input: 4, output: 12, cacheRead: 1, cacheWrite: 0 }] },
 	}),
 	m({
 		id: "grok-4-7",
@@ -606,7 +606,7 @@ export const NEON_MODELS: Model<"openai-completions">[] = [
 		input: ["text"],
 		context: 500_000,
 		output: 524_288,
-		cost: { input: 2.5, output: 7.5, cacheRead: 0.5, cacheWrite: 0 },
+		cost: { input: 2, output: 6, cacheRead: 0.5, cacheWrite: 0, tiers: [{ inputTokensAbove: 200000, input: 4, output: 12, cacheRead: 1, cacheWrite: 0 }] },
 	}),
 	m({
 		id: "kimi-k3",
@@ -947,7 +947,7 @@ export const ANTHROPIC_MODELS: Model<AnthropicApi>[] = [
 		input: ["text", "image"],
 		context: 1_000_000,
 		output: 128_000,
-		cost: { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 },
+		cost: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
 	}),
 ];
 
