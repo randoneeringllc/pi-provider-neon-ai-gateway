@@ -291,8 +291,7 @@ Put the same ID in `state` and refer to that state field in the question instruc
 Relative paths resolve from the session working directory.
 The tool reads and sends file contents to Neon; images count as billed input tokens.
 Image files must total at most 24 MiB and the complete request must fit within 32 MiB.
-Jev 1.14 requires images at least 280 × 280 pixels; OpenJev accepts smaller images.
-Neon has not documented image limits for Jev 1.16 yet.
+Jev 1.14 and Jev 1.16 require images at least 280 × 280 pixels; OpenJev accepts smaller images.
 
 | Model | Selection | Input price per million tokens |
 |---|---|---|
