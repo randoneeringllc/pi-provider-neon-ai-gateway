@@ -41,6 +41,7 @@ All notable changes to `pi-provider-neon-ai-gateway` are documented here. Versio
 
 ### Changed
 
+- Removed `gemini-3-6-flash`, which no longer appears in Neon's published catalog. Use `gemini-3-7-flash` instead.
 - Updated prices from `https://neon.com/models.json`. Gemini 4 Hydrogen now costs $1.50 input, $7.50 output, and $0.075 cache read per million tokens instead of $0. Grok 4.7 drops from $2.50/$7.50 to $2/$6. Grok 4.6 and Grok 4.7 charge $4 input, $12 output, and $1 cache read above 200,000 input tokens. Claude Sonnet 5.5 cache reads drop from $0.20 to $0.10 on chat and Anthropic Messages.
 - Removed the retired `gpt-5`, `gpt-5-mini`, and `gpt-5-nano` models from Chat Completions and Responses. Use `gpt-5-4`, `gpt-5-4-mini`, and `gpt-5-4-nano` instead. The default smoke test now uses `gpt-5-4-mini`.
 - The chat catalog no longer lists `deepseek-v4-1-flash`, which is absent from Neon's published catalog.

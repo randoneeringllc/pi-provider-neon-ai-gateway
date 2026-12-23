@@ -40,7 +40,8 @@ describe("preferred Neon model catalog", () => {
 		expect(anthropic.map((m) => m.id)).toEqual(ANTHROPIC_MODELS.map((m) => m.id));
 		const all = [...chat, ...responses, ...anthropic].map((m) => m.id);
 		expect(new Set(all).size).toBe(all.length);
-		expect(chat.some((m) => m.id === "gemini-3-6-flash")).toBe(true);
+		expect(chat.some((m) => m.id === "gemini-3-7-flash")).toBe(true);
+		expect(chat.some((m) => m.id === "gemini-3-6-flash")).toBe(false);
 		for (const id of ["gpt-6-1-terra", "gpt-6-luna", "gpt-6-sol"]) {
 			expect(chat.some((m) => m.id === id), id).toBe(false);
 			expect(responses.some((m) => m.id === id), id).toBe(true);
