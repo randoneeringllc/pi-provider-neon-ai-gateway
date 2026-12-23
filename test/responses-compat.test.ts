@@ -176,7 +176,7 @@ describe("streamNeonResponses", () => {
 		expect(requests[0]?.body.reasoning).toMatchObject({ effort: level === undefined ? "none" : "low" });
 	});
 
-	it.each(["gpt-6-luna", "gpt-6-sol"])("requests and replays encrypted reasoning with thinking off on %s", async (id) => {
+	it.each(["gpt-6-luna", "gpt-6-sol", "gpt-6-2-astra", "gpt-6-2-sol", "gpt-6-3-astra"])("requests and replays encrypted reasoning with thinking off on %s", async (id) => {
 		const model = RESPONSES_MODELS.find((entry) => entry.id === id)!;
 		const { fetch, requests } = captureFetch([responsesToolCallResponse, () => responsesTextResponse(TEXT)]);
 		const context = userContext();
@@ -200,6 +200,9 @@ describe("streamNeonResponses", () => {
 	it.each([
 		{ id: "gpt-6-luna", reasoning: undefined, stripsSampling: true },
 		{ id: "gpt-6-sol", reasoning: undefined, stripsSampling: true },
+		{ id: "gpt-6-2-astra", reasoning: undefined, stripsSampling: true },
+		{ id: "gpt-6-2-sol", reasoning: "high" as const, stripsSampling: true },
+		{ id: "gpt-6-3-astra", reasoning: undefined, stripsSampling: true },
 		{ id: "gpt-6-1-terra", reasoning: "low" as const, stripsSampling: true },
 		{ id: "gpt-6-1-terra", reasoning: undefined, stripsSampling: false },
 	])("filters sampling on $id at $reasoning only when rejected", async ({ id, reasoning, stripsSampling }) => {

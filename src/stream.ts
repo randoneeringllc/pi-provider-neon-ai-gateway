@@ -633,6 +633,8 @@ export function streamNeonAnthropic(
 	return anthropicMessagesApi().streamSimple(resolvedModel, transcript, wrappedOptions);
 }
 
+const RESPONSES_SAMPLING_REJECTING_MODELS = new Set(["gpt-6-luna", "gpt-6-sol", "gpt-6-2-astra", "gpt-6-2-sol", "gpt-6-3-astra"]);
+
 function transformNeonResponsesPayload(value: unknown, modelId: string): unknown {
 	if (!isRecord(value)) return value;
 	const payload = { ...value };
@@ -646,7 +648,7 @@ function transformNeonResponsesPayload(value: unknown, modelId: string): unknown
 
 	const id = canonicalModelId(modelId);
 	// The Responses route accepts sampling on Terra only when reasoning is off.
-	if (id === "gpt-6-luna" || id === "gpt-6-sol" || (id === "gpt-6-1-terra" && activeReasoning)) {
+	if (RESPONSES_SAMPLING_REJECTING_MODELS.has(id) || (id === "gpt-6-1-terra" && activeReasoning)) {
 		removeKeys(payload, ["temperature", "top_p"]);
 	}
 	return payload;

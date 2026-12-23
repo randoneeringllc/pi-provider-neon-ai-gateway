@@ -263,6 +263,9 @@ describe("shared GPT-6 Responses models", () => {
 		{ id: "gpt-6-1-terra", off: "none", max: "xhigh" },
 		{ id: "gpt-6-luna", off: "low", max: "max" },
 		{ id: "gpt-6-sol", off: "low", max: "max" },
+		{ id: "gpt-6-2-astra", off: "low", max: "xhigh" },
+		{ id: "gpt-6-2-sol", off: "low", max: "max" },
+		{ id: "gpt-6-3-astra", off: "low", max: "max" },
 	])("registers $id on both endpoints with supported Responses effort", ({ id, off, max }) => {
 		const chat = NEON_MODELS.find((model) => model.id === id)!;
 		const responses = RESPONSES_MODELS.find((model) => model.id === id);
