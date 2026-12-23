@@ -6,6 +6,7 @@ All notable changes to `pi-provider-neon-ai-gateway` are documented here. Versio
 
 ### Added
 
+- GPT-6.2 Astra, GPT-6.2 Sol, and GPT-6.3 Astra on `neon-responses` with tool calls and reasoning effort. Their chat entries reject function tools, so the preferred catalog now lists them on Responses. Pi thinking off maps to `low`, and GPT-6.2 Astra tops out at `xhigh`.
 - 11 chat models from `https://neon.com/models.json`: `claude-opus-5-6`, `claude-sonnet-5-6`, `deepseek-v4-1-flash-1017`, `deepseek-v4-1-flash-1017-fast`, `deepseek-v4-1-flash-1214-fast`, `gemini-helium`, `glm-5-4`, `gpt-6-2-astra`, `gpt-6-2-sol`, `gpt-6-3-astra`, and `kimi-k3-1-pro-fast`. Claude 5.6 models use chat completions until Neon lists them for Anthropic Messages. Neon publishes $0 prices for Claude 5.6, DeepSeek V4.1 Flash 1214 Fast, and Kimi K3.1 Pro Fast, so local spend tracking counts them as free.
 - Jev 1.16 (`typesafeai-jev-1-16-0`) for `neon_decide` at $0.042 per million input tokens.
 - `/neon-models live` lists models enabled on the configured Gateway without changing the model picker. `/neon-usage [project-id]` shows seven days of Neon-reported token counts by project or branch on eligible paid plans.
