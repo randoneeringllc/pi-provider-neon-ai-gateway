@@ -307,7 +307,7 @@ describe("transformNeonPayload", () => {
 			expect(transformNeonPayload(original, "gpt-6-sol")).toEqual(original);
 		});
 
-		it("removes all sampling params for gemini-3-6-flash", () => {
+		it("removes all sampling params for gemini-3-7-flash", () => {
 			const result = transformNeonPayload(
 				withBase({
 					frequency_penalty: 0.5,
@@ -315,7 +315,7 @@ describe("transformNeonPayload", () => {
 					temperature: 0.7,
 					top_p: 0.9,
 				}),
-				"gemini-3-6-flash",
+				"gemini-3-7-flash",
 			) as Record<string, unknown>;
 			expect(result.frequency_penalty).toBeUndefined();
 			expect(result.presence_penalty).toBeUndefined();
@@ -495,7 +495,7 @@ describe("transformNeonPayload", () => {
 			expect(result.max_completion_tokens).toBeUndefined();
 		});
 
-		it.each(["gpt-6-luna", "claude-sonnet-4-7", "gemini-3-6-flash"])(
+		it.each(["gpt-6-luna", "claude-sonnet-4-7", "gemini-3-7-flash"])(
 			"keeps max_completion_tokens for %s (upstream accepts it)",
 			(id) => {
 				const result = maxBody(id);
@@ -512,7 +512,7 @@ describe("transformNeonPayload", () => {
 		];
 
 		it.each([
-			"gemini-3-6-flash",
+			"gemini-3-7-flash",
 			"gemini-4-argon",
 			"DATABRICKS-GEMINI-4-ARGON",
 			"gemma-3-12b",
@@ -540,7 +540,7 @@ describe("transformNeonPayload", () => {
 				{ role: "user", content: "hi" },
 				{ role: "assistant", content: "hello" },
 			];
-			const result = transformNeonPayload(withBase({ messages }), "gemini-3-6-flash") as {
+			const result = transformNeonPayload(withBase({ messages }), "gemini-3-7-flash") as {
 				messages: { role: string }[];
 			};
 			expect(result.messages.map((m) => m.role)).toEqual(["user", "assistant"]);
@@ -549,7 +549,7 @@ describe("transformNeonPayload", () => {
 		it("does not mutate the input messages", () => {
 			const original = devMessages();
 			const snapshot = JSON.stringify(original);
-			transformNeonPayload(withBase({ messages: original }), "gemini-3-6-flash");
+			transformNeonPayload(withBase({ messages: original }), "gemini-3-7-flash");
 			expect(JSON.stringify(original)).toBe(snapshot);
 		});
 	});
@@ -726,7 +726,7 @@ describe("isArrayContentModel", () => {
 
 	it("returns false for non-array-content models", () => {
 		expect(isArrayContentModel("gpt-5")).toBe(false);
-		expect(isArrayContentModel("gemini-3-6-flash")).toBe(false);
+		expect(isArrayContentModel("gemini-3-7-flash")).toBe(false);
 		expect(isArrayContentModel("llama-4-maverick")).toBe(false);
 	});
 });

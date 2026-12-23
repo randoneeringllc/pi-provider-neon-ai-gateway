@@ -294,15 +294,6 @@ export const NEON_MODELS: Model<"openai-completions">[] = [
 		cost: { input: 0.3, output: 2.5, cacheRead: 0.03, cacheWrite: 0 },
 	}),
 	m({
-		id: "gemini-3-6-flash",
-		name: "Gemini 3.6 Flash",
-		reasoning: true,
-		input: ["text", "image"],
-		context: 1_048_576,
-		output: 65_536,
-		cost: { input: 1.5, output: 7.5, cacheRead: 0.15, cacheWrite: 0 },
-	}),
-	m({
 		id: "gemini-3-7-flash",
 		name: "Gemini 3.7 Flash",
 		reasoning: true,
@@ -716,7 +707,6 @@ export const MODEL_CAPABILITIES: Record<string, NeonModelCapabilities> = {
 	"gemini-3-1-pro": { temperature: true, toolCall: true },
 	"gemini-3-5-flash": { temperature: true, toolCall: true },
 	"gemini-3-5-flash-lite": { temperature: true, toolCall: true },
-	"gemini-3-6-flash": { temperature: false, toolCall: true },
 	"gemini-3-7-flash": { temperature: false, toolCall: true },
 	"gemini-3-8-flash": { temperature: false, toolCall: true },
 	"gemini-3-flash": { temperature: true, toolCall: true },

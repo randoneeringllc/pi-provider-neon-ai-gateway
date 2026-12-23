@@ -188,7 +188,7 @@ describe("neon-responses routing", () => {
 	});
 
 	it("rejects chat-only models on the neon-responses provider", () => {
-		expect(() => selectSmokeModel(parseSmokeArgs(["gemini-3-6-flash", "--provider=neon-responses"]))).toThrow(/not available/);
+		expect(() => selectSmokeModel(parseSmokeArgs(["gemini-3-7-flash", "--provider=neon-responses"]))).toThrow(/not available/);
 	});
 
 	it("keeps the Responses-capable chat models on the chat provider by default", () => {

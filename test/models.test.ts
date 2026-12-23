@@ -53,6 +53,13 @@ describe("NEON_MODELS", () => {
 		expect(isKnownNeonModel(`databricks-${retired}`)).toBe(false);
 	});
 
+	it("drops gemini-3-6-flash, which Neon no longer publishes", () => {
+		expect(NEON_MODELS.some((model) => model.id === "gemini-3-6-flash")).toBe(false);
+		expect(MODEL_CAPABILITIES["gemini-3-6-flash"]).toBeUndefined();
+		expect(isKnownNeonModel("databricks-gemini-3-6-flash")).toBe(false);
+		expect(NEON_MODELS.some((model) => model.id === "gemini-3-7-flash")).toBe(true);
+	});
+
 	it.each([
 		{ id: "gpt-6-1-terra", name: "GPT-6.1 Terra", contextWindow: 1_050_000, maxTokens: 128_000,
 			cost: { input: 1, output: 5, cacheRead: 0.05, cacheWrite: 1.25 } },
@@ -191,7 +198,7 @@ describe("NEON_MODELS", () => {
 
 	it("contains the well-known launch models", () => {
 		const ids = new Set(NEON_MODELS.map((m) => m.id));
-		for (const id of ["gpt-5-4", "gpt-5-4-mini", "gemini-3-6-flash", "gpt-oss-120b", "llama-4-maverick", "kimi-k3"]) {
+		for (const id of ["gpt-5-4", "gpt-5-4-mini", "gemini-3-7-flash", "gpt-oss-120b", "llama-4-maverick", "kimi-k3"]) {
 			expect(ids.has(id), `expected ${id} to be present`).toBe(true);
 		}
 	});
@@ -237,7 +244,7 @@ describe("MODEL_CAPABILITIES", () => {
 			"gpt-5-6-sol",
 			"gpt-5-6-terra",
 			"gpt-6-astra",
-			"gemini-3-6-flash",
+			"gemini-3-7-flash",
 			"claude-fable-5",
 			"claude-fable-5-1",
 			"claude-opus-4-7",
