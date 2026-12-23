@@ -332,7 +332,8 @@ These shared models remain available on chat completions in `/neon-catalog all` 
 - **TypeSafe decisions**: Jev 1.14, Jev 1.16, and OpenJev through the optional `neon_decide` tool, separate from chat
 
 Claude models use native Anthropic Messages on `neon-anthropic`; chat completions on `neon` are available in `all` mode.
-Claude Opus 5.6 and Claude Sonnet 5.6 use chat completions on `neon` until Neon lists them for Anthropic Messages.
+Claude Opus 5.6 and Claude Sonnet 5.6 use Anthropic Messages after live tool and thinking checks, though Neon's endpoint docs do not list them yet.
+Both always think, so Pi thinking off uses low adaptive effort.
 OpenAI Responses models use `neon-responses`; TypeSafe decision models use `neon_decide`.
 This list is a snapshot; the generated catalog is the source of truth, so check `/neon-models` or `pi --list-models` for the current set.
 
