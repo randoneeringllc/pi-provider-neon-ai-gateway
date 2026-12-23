@@ -47,6 +47,11 @@ describe("preferred Neon model catalog", () => {
 		}
 		expect(chat.some((m) => m.id === "gpt-5-4-mini")).toBe(false);
 		expect(chat.some((m) => m.id === "claude-sonnet-4-5")).toBe(false);
+		for (const id of ["claude-opus-5-6", "claude-sonnet-5-6", "gpt-6-2-sol", "gpt-6-3-astra", "kimi-k3-1-pro-fast"]) {
+			expect(chat.some((m) => m.id === id), id).toBe(true);
+			expect(anthropic.some((m) => m.id === id), id).toBe(false);
+			expect(responses.some((m) => m.id === id), id).toBe(false);
+		}
 	});
 
 	it("persists all-endpoints mode and restores the full catalog on reload", async () => {

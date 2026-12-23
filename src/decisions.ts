@@ -19,7 +19,7 @@ const question = Type.Union([
 export const decisionParameters = Type.Object({
 	state: Type.Union([Type.String(), Type.Record(Type.String(), Type.Unknown())], { description: "Text or JSON object to classify, route, or score. Sent to Neon AI Gateway." }),
 	questions: Type.Record(Type.String(), question, { minProperties: 1, description: "Named yes/no (noul), choice, or score questions." }),
-	model: Type.Optional(Type.String({ description: "typesafeai-jev-1-14-0 (default) or openjev-qwen35-4b" })),
+	model: Type.Optional(Type.String({ description: "typesafeai-jev-1-14-0 (default), typesafeai-jev-1-16-0, or openjev-qwen35-4b" })),
 	images: Type.Optional(Type.Record(Type.String({ minLength: 1 }), Type.String({ minLength: 1 }), { description: "Asset IDs mapped to local PNG or JPEG paths; image contents are sent to Neon." })),
 }, { additionalProperties: false });
 
@@ -69,7 +69,7 @@ function isJson(value: unknown): boolean {
 export function decisionModelId(id = "typesafeai-jev-1-14-0"): string {
 	const canonical = canonicalModelId(id);
 	if (!DECISION_MODELS.some((entry) => entry.id === canonical)) {
-		throw new Error("Unsupported Neon decision model. Use typesafeai-jev-1-14-0 or openjev-qwen35-4b.");
+		throw new Error("Unsupported Neon decision model. Use typesafeai-jev-1-14-0, typesafeai-jev-1-16-0, or openjev-qwen35-4b.");
 	}
 	return canonical;
 }
