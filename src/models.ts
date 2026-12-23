@@ -782,10 +782,12 @@ export const ANTHROPIC_MODEL_IDS: ReadonlySet<string> = new Set([
 	"claude-opus-4-8",
 	"claude-opus-5",
 	"claude-opus-5-5",
+	"claude-opus-5-6",
 	"claude-sonnet-4-5",
 	"claude-sonnet-4-6",
 	"claude-sonnet-5",
 	"claude-sonnet-5-5",
+	"claude-sonnet-5-6",
 ]);
 
 /**
@@ -904,6 +906,15 @@ export const ANTHROPIC_MODELS: Model<AnthropicApi>[] = [
 		cost: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
 	}),
 	mAnthropic({
+		id: "claude-opus-5-6",
+		name: "Claude Opus 5.6",
+		reasoning: true,
+		input: ["text", "image"],
+		context: 1_000_000,
+		output: 128_000,
+		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+	}),
+	mAnthropic({
 		id: "claude-sonnet-4-5",
 		name: "Claude Sonnet 4.5",
 		reasoning: true,
@@ -938,6 +949,15 @@ export const ANTHROPIC_MODELS: Model<AnthropicApi>[] = [
 		context: 1_000_000,
 		output: 128_000,
 		cost: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+	}),
+	mAnthropic({
+		id: "claude-sonnet-5-6",
+		name: "Claude Sonnet 5.6",
+		reasoning: true,
+		input: ["text", "image"],
+		context: 1_000_000,
+		output: 128_000,
+		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
 	}),
 ];
 

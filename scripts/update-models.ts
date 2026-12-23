@@ -251,7 +251,8 @@ export function thinkingLevelMapFor(efforts: readonly string[]): Record<string, 
 /**
  * Canonical Claude ids exposed on `/anthropic/v1/messages`. Mirrors the
  * upstream docs page (https://neon.com/docs/ai-gateway/anthropic-messages,
- * "Supported models" table), plus live-verified Fable 5.2. Add undocumented
+ * "Supported models" table), plus live-verified Fable 5.2, Opus 5.6, and
+ * Sonnet 5.6. Add undocumented
  * ids only after streaming, tool replay, and thinking-mode probes pass.
  * The corresponding
  * `ANTHROPIC_MODELS` array is derived from `NEON_MODELS` by filtering on
@@ -270,10 +271,12 @@ const ANTHROPIC_MODEL_IDS = new Set([
 	"claude-opus-4-8",
 	"claude-opus-5",
 	"claude-opus-5-5",
+	"claude-opus-5-6",
 	"claude-sonnet-4-5",
 	"claude-sonnet-4-6",
 	"claude-sonnet-5",
 	"claude-sonnet-5-5",
+	"claude-sonnet-5-6",
 ]);
 
 /** Models supported by this Chat Completions provider. */

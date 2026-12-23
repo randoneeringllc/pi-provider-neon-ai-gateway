@@ -277,7 +277,7 @@ describe("shared GPT-6 Responses models", () => {
 });
 
 describe("ANTHROPIC_MODELS", () => {
-	it("covers documented Anthropic Messages models and live-verified Fable 5.2", () => {
+	it("covers documented Anthropic Messages models and live-verified Fable 5.2 and Claude 5.6", () => {
 		const expected = [
 			"claude-fable-5",
 			"claude-fable-5-1",
@@ -291,10 +291,12 @@ describe("ANTHROPIC_MODELS", () => {
 			"claude-opus-4-8",
 			"claude-opus-5",
 			"claude-opus-5-5",
+			"claude-opus-5-6",
 			"claude-sonnet-4-5",
 			"claude-sonnet-4-6",
 			"claude-sonnet-5",
 			"claude-sonnet-5-5",
+			"claude-sonnet-5-6",
 		];
 		expect(ANTHROPIC_MODELS.map((m) => m.id).sort()).toEqual([...expected].sort());
 	});
