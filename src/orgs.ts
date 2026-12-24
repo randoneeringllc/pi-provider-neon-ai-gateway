@@ -1,6 +1,13 @@
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { NEON_API_BASE_URL, resolveNeonManagementKey } from "./config.js";
-import { readAuthFile, writeAuthFile } from "./auth.js";
+import { existsSync } from "node:fs";
+import { dirname } from "node:path";
+import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
+import { NEON_API_BASE_URL, normalizeNeonBaseUrl, resolveNeonManagementKey } from "./config.js";
+import { readAuthFile, validateGatewayToken, validateManagementKey, writeAuthFile } from "./auth.js";
+import {
+	getOrg, linkLocation, readOrgStore, removeOrg, saveOrg, unlinkLocation, validateOrgName, type Location, type OrgStore,
+} from "./org-store.js";
+import { publishOrgStatus, selectOrg, type OrgSelection } from "./org-router.js";
+import { findLink, locate } from "./repo-location.js";
 
 const PROVIDER_ID = "neon";
 
@@ -99,24 +106,154 @@ function readStoredCredential(): { managementKey: string | undefined; orgId: str
 	};
 }
 
+const USAGE = "Usage: /neon-org [list | use <id|name> | add <name> | link <name> | unlink | remove <name>]";
+const DEFAULT_ONLY_NOTE = "This changes billing reports for your default login only. Requests keep its gateway token and credits.";
+
+function describeLinks(store: OrgStore, name: string): string[] {
+	return store.links.filter((link) => link.org === name).map((link) =>
+		`    ${describeLocation(link)}${existsSync(link.path) ? "" : " (missing; this link no longer applies)"}`);
+}
+
+function describeLocation(location: Location): string {
+	return location.kind === "git" ? dirname(location.path) : `${location.path} and its subfolders`;
+}
+
+function formatSavedOrgs(): string[] {
+	const store = readOrgStore();
+	const names = Object.keys(store.orgs).sort();
+	if (names.length === 0) return [];
+	return ["Saved organizations:", ...names.flatMap((name) => {
+		const org = store.orgs[name]!;
+		return [
+			`  ${name}${org.orgId ? ` (${org.orgId})` : ""}${org.managementKey ? "" : " (no management key)"}`,
+			...describeLinks(store, name),
+		];
+	})];
+}
+
+export function formatSelection(selection: OrgSelection, defaultOrgId?: string): string {
+	if (selection.kind === "error") return `Neon organization error: ${selection.message}`;
+	if (selection.kind === "linked") {
+		return `Active Neon organization: ${selection.name}${selection.org.orgId ? ` (${selection.org.orgId})` : ""}, linked at ${describeLocation(selection.link)}`;
+	}
+	return defaultOrgId
+		? `Active Neon organization: ${defaultOrgId} (default login; no link applies here)`
+		: "Using your default Neon login (no link applies here). No active org is saved for its billing reports. Run /neon-org list to see options.";
+}
+
+async function addOrg(name: string, ctx: ExtensionCommandContext): Promise<void> {
+	validateOrgName(name);
+	if (getOrg(readOrgStore(), name) && !await ctx.ui.confirm(
+		`Replace '${name}'?`, "This replaces its saved token, URL, and management key. Its links stay in place.",
+	)) {
+		ctx.ui.notify(`Kept the saved credentials for '${name}'.`, "info");
+		return;
+	}
+	const cancelled = (): void => ctx.ui.notify(`Cancelled. Nothing was saved for '${name}'.`, "warning");
+	const token = (await ctx.ui.input(`Enter the AI Gateway token for '${name}'`))?.trim();
+	if (!token) return cancelled();
+	validateGatewayToken(token);
+	const baseUrlInput = await ctx.ui.input(`Enter the AI Gateway URL for '${name}'`, "https://br-example-api.ai.c-2.us-east-2.aws.neon.tech");
+	if (!baseUrlInput?.trim()) return cancelled();
+	const baseUrl = normalizeNeonBaseUrl(baseUrlInput);
+	const managementKeyInput = await ctx.ui.input(`Management API key for '${name}' (optional, enables billing commands; format: napi_...)`);
+	if (managementKeyInput === undefined) return cancelled();
+	const managementKey = managementKeyInput.trim() || undefined;
+	let orgId: string | undefined;
+	if (managementKey) {
+		validateManagementKey(managementKey);
+		const organizations = await listOrganizations(managementKey);
+		if (organizations.length === 0) throw new Error("That management key cannot access any organization. Nothing was saved.");
+		const options = organizations.map((org) => `${org.name} (${org.id})`);
+		const choice = await ctx.ui.select(`Which organization owns the '${name}' gateway token?`, options);
+		if (choice === undefined) return cancelled();
+		orgId = organizations[options.indexOf(choice)]!.id;
+	}
+	saveOrg(name, { token, baseUrl, ...(managementKey ? { managementKey } : {}), ...(orgId ? { orgId } : {}) });
+	ctx.ui.notify([
+		`Saved Neon organization '${name}'${orgId ? ` (${orgId})` : ""}.`,
+		...(managementKey ? [] : ["Billing commands are unavailable for it without a management key."]),
+		`Run /neon-org link ${name} in a repository to use its credits there.`,
+	].join("\n"), "info");
+}
+
+async function removeSavedOrg(name: string, ctx: ExtensionCommandContext): Promise<void> {
+	const store = readOrgStore();
+	requireSavedOrg(store, name);
+	const links = describeLinks(store, name);
+	const confirmed = await ctx.ui.confirm(`Remove '${name}'?`, [
+		"This deletes its saved credentials from this machine.",
+		...(links.length ? ["These locations will use your default login and its credits:", ...links] : []),
+	].join("\n"));
+	if (!confirmed) {
+		ctx.ui.notify(`Kept '${name}'. Nothing changed.`, "info");
+		return;
+	}
+	removeOrg(name);
+	ctx.ui.notify(`Removed '${name}' and ${links.length} link${links.length === 1 ? "" : "s"}. Its token still works until you revoke it in Neon.`, "info");
+}
+
+function requireSavedOrg(store: OrgStore, name: string): void {
+	if (getOrg(store, name)) return;
+	const names = Object.keys(store.orgs).sort();
+	throw new Error(`Neon organization '${name}' is not saved. ${names.length ? `Saved: ${names.join(", ")}.` : `Run /neon-org add ${name} first.`}`);
+}
+
+async function changeSavedOrgs(subcommand: string, name: string, ctx: ExtensionCommandContext): Promise<void> {
+	const cwd = ctx.cwd ?? process.cwd();
+	if (subcommand === "unlink") {
+		const link = findLink(readOrgStore().links, cwd);
+		if (!link || !unlinkLocation(link)) {
+			ctx.ui.notify("No Neon organization is linked here.", "info");
+			return;
+		}
+		ctx.ui.notify(`Unlinked ${describeLocation(link)}. It uses your default Neon login from the next prompt.`, "info");
+	} else if (!name) {
+		ctx.ui.notify(USAGE, "warning");
+		return;
+	} else if (subcommand === "add") {
+		await addOrg(name, ctx);
+	} else if (subcommand === "remove") {
+		await removeSavedOrg(name, ctx);
+	} else {
+		requireSavedOrg(readOrgStore(), name);
+		const location = locate(cwd);
+		linkLocation(location, name);
+		ctx.ui.notify(`Linked ${describeLocation(location)} to '${name}'. Requests here use its credits from the next prompt.`, "info");
+	}
+	publishOrgStatus(ctx.ui, selectOrg(cwd));
+}
+
 export function registerNeonOrgCommand(pi: ExtensionAPI): void {
 	pi.registerCommand("neon-org", {
-		description: "List or switch the active Neon organization",
+		description: "Show, save, or link Neon organizations, or switch the default login's billing organization",
 		handler: async (args, ctx) => {
 			const command = args.trim();
+			const [subcommand = "", ...rest] = command.split(/\s+/u);
+			if (["add", "link", "unlink", "remove"].includes(subcommand)) {
+				try {
+					await changeSavedOrgs(subcommand, rest.join(" "), ctx);
+				} catch (error) {
+					ctx.ui.notify((error as Error).message, "error");
+				}
+				return;
+			}
+
 			const stored = readStoredCredential();
 			const managementKey = resolveNeonManagementKey({
 				processEnv: process.env as Record<string, string | undefined>,
 				storedManagementKey: stored.managementKey,
 			});
+			let saved: string[] = [];
+			const selection = selectOrg(ctx.cwd ?? process.cwd());
+			try { saved = formatSavedOrgs(); } catch { /* selectOrg reports the same store error. */ }
 
 			if (!command) {
-				ctx.ui.notify(
-					stored.orgId
-						? `Active Neon organization: ${stored.orgId}`
-						: "No active org. Run /neon-org list to see options.",
-					"info",
-				);
+				ctx.ui.notify([formatSelection(selection, stored.orgId), ...saved].join("\n"), selection.kind === "error" ? "error" : "info");
+				return;
+			}
+			if (subcommand === "list" && !managementKey && saved.length > 0) {
+				ctx.ui.notify([...saved, "Your default login has no management key, so its organizations are not listed."].join("\n"), "info");
 				return;
 			}
 			if (!managementKey) {
@@ -124,7 +261,6 @@ export function registerNeonOrgCommand(pi: ExtensionAPI): void {
 				return;
 			}
 
-			const [subcommand, ...rest] = command.split(/\s+/u);
 			try {
 				const organizations = await listOrganizations(managementKey);
 				if (subcommand === "list") {
@@ -132,7 +268,10 @@ export function registerNeonOrgCommand(pi: ExtensionAPI): void {
 						ctx.ui.notify("No Neon organizations found for this management key.", "warning");
 						return;
 					}
-					ctx.ui.notify(organizations.map((org, index) => formatOrg(org, index, stored.orgId)).join("\n"), "info");
+					ctx.ui.notify([
+						...(saved.length ? [...saved, "Default login's organizations:"] : []),
+						...organizations.map((org, index) => formatOrg(org, index, stored.orgId)),
+					].join("\n"), "info");
 					return;
 				}
 				if (subcommand === "use") {
@@ -143,7 +282,8 @@ export function registerNeonOrgCommand(pi: ExtensionAPI): void {
 					}
 					const matches = organizations.filter((org) => org.id.toLowerCase() === query || org.name.toLowerCase() === query);
 					if (matches.length === 0) {
-						ctx.ui.notify(`No Neon organization matched '${rest.join(" ")}'.`, "warning");
+						const hint = getOrg(readOrgStore(), query) ? ` To use its credits in this repository, run /neon-org link ${query}.` : "";
+						ctx.ui.notify(`No Neon organization matched '${rest.join(" ")}'.${hint}`, "warning");
 						return;
 					}
 					if (matches.length > 1) {
@@ -151,10 +291,10 @@ export function registerNeonOrgCommand(pi: ExtensionAPI): void {
 						return;
 					}
 					await setActiveOrg(matches[0]!.id);
-					ctx.ui.notify(`Active Neon organization set to ${matches[0]!.name} (${matches[0]!.id}).`, "info");
+					ctx.ui.notify(`Active Neon organization set to ${matches[0]!.name} (${matches[0]!.id}).\n${DEFAULT_ONLY_NOTE}`, "info");
 					return;
 				}
-				ctx.ui.notify("Usage: /neon-org [list | use <id|name>]", "warning");
+				ctx.ui.notify(USAGE, "warning");
 			} catch (error) {
 				ctx.ui.notify(`Neon organization unavailable: ${(error as Error).message}`, "warning");
 			}

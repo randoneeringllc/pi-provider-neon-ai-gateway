@@ -3,6 +3,7 @@ import type { Model } from "@earendil-works/pi-ai";
 import { NEON_MODELS } from "./models.js";
 
 import { formatLiveNeonModels } from "./gateway-info.js";
+import { selectOrg } from "./org-router.js";
 
 export interface NeonModelCost {
 	input: number;
@@ -51,7 +52,7 @@ export function registerNeonModelCostCommand(pi: ExtensionAPI): void {
 				return;
 			}
 			try {
-				ctx.ui.notify(await formatLiveNeonModels(), "info");
+				ctx.ui.notify(await formatLiveNeonModels(selectOrg(ctx.cwd ?? process.cwd())), "info");
 			} catch (error) {
 				ctx.ui.notify(error instanceof Error ? error.message : "Neon model lookup failed.", "warning");
 			}

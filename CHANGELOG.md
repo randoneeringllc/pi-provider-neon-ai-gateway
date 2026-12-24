@@ -6,6 +6,7 @@ All notable changes to `pi-provider-neon-ai-gateway` are documented here. Versio
 
 ### Added
 
+- Per-repository organizations. `/neon-org add` saves another org's gateway token, and `/neon-org link` makes a repository and its worktrees use that org's credits for models, tools, and `/neon-models live`. Linked repositories never fall back to your default login. The footer names the linked org.
 - Claude Opus 5.6 and Claude Sonnet 5.6 on `neon-anthropic`, with live-tested streaming, tool replay, and adaptive thinking. Both models reject disabled and budget thinking, so Pi thinking off uses low adaptive effort. Neon's native endpoint docs do not yet list these models.
 - GPT-6.2 Astra, GPT-6.2 Sol, and GPT-6.3 Astra on `neon-responses` with tool calls and reasoning effort. Their chat entries reject function tools, so the preferred catalog now lists them on Responses. Pi thinking off maps to `low`, and GPT-6.2 Astra tops out at `xhigh`.
 - 11 chat models from `https://neon.com/models.json`: `claude-opus-5-6`, `claude-sonnet-5-6`, `deepseek-v4-1-flash-1017`, `deepseek-v4-1-flash-1017-fast`, `deepseek-v4-1-flash-1214-fast`, `gemini-helium`, `glm-5-4`, `gpt-6-2-astra`, `gpt-6-2-sol`, `gpt-6-3-astra`, and `kimi-k3-1-pro-fast`. Neon publishes $0 prices for Claude 5.6, DeepSeek V4.1 Flash 1214 Fast, and Kimi K3.1 Pro Fast, so local spend tracking counts them as free.

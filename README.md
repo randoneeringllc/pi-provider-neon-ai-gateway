@@ -80,7 +80,12 @@ A read-access key is enough for viewing. Changing the spending cap requires an o
 | `/neon-spending-limit clear` | yes, admin | Remove the cap |
 | `/neon-cap-block on` / `off` / `status` | yes | Opt-in guard for the local spending cap and current credit below $2 |
 | `/neon-org list` | yes | List the orgs your management key can access |
-| `/neon-org use <id\|name>` | yes | Switch the active org, persist in `auth.json` |
+| `/neon-org use <id\|name>` | yes | Switch the org that your default login's billing commands report on |
+| `/neon-org` | no | Show the active org, why it is active, and saved orgs and links |
+| `/neon-org add <name>` | no | Save another org's gateway token, URL, and optional management key |
+| `/neon-org link <name>` | no | Use a saved org's credits in the current repository |
+| `/neon-org unlink` | no | Return the current repository to your default login |
+| `/neon-org remove <name>` | no | Delete a saved org and its links |
 | `/neon-models` | no | List bundled Neon chat models with input, output, and cache-read pricing |
 | `/neon-models live` | gateway token | List models enabled on the configured Gateway without changing the picker |
 | `/neon-usage [project-id]` | yes | Show Gateway token totals by project, or by branch for one project |
@@ -177,6 +182,28 @@ A local-cap block reports local spend and the local comparison cap instead.
 The guard requires a management key and a saved org, as before.
 If cap or balance lookup fails, the other known condition still applies; if neither condition can be verified, the guard fails open.
 Disabling this local guard does not bypass Gateway credit or usage limits.
+
+### Use another org's credits in a repository
+
+Neon charges usage to the org that owns the gateway token.
+To spend a second org's credits in one repository, save that org once and link the repository:
+
+```text
+/neon-org add kaneo
+/neon-org link kaneo
+```
+
+`add` asks for a gateway token created in that org, its gateway URL, and an optional management key.
+`link` applies from your next prompt, and the footer shows `neon: kaneo`.
+Everywhere else, pi keeps using your default login from `/neon-login` or the environment.
+
+- A link covers the repository, its subfolders, and its git worktrees. Clones, submodules, and nested repositories need their own link.
+- Outside git, a link covers the current folder and its subfolders.
+- Model requests, `neon_decide`, `neon_embed`, `neon_search`, and `/neon-models live` all use the linked org.
+- Pi never falls back to your default login in a linked repository. If the linked org's token or credits fail, you see an error that names the org.
+- If you move a linked repository, link it again. Until then, it uses your default login. `/neon-org` marks links whose folder is missing.
+- Pi stores saved orgs in `~/.pi/agent/neon-orgs.json`, readable only by you. Files in a repository cannot choose an org.
+- Pi lists Neon models only when a default login exists, so keep one configured.
 
 ### Multi-org
 

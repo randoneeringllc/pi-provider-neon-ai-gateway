@@ -12,8 +12,13 @@
 - `src/decisions.ts`: decision question validation, HTTP requests, and input-only usage.
 - `src/decision-tool.ts`: optional `neon_decide` tool and persistent `/neon-decide` controls.
 - `src/stream.ts`: request transformation, response normalization, and streaming.
+- `src/org-store.ts`: saved organizations and repository links in `neon-orgs.json`.
+- `src/repo-location.ts`: matching a folder to its repository or worktree.
+- `src/org-router.ts`: choosing the active organization and overriding request credentials. Route every gateway credential read through it.
+- `src/orgs.ts`: `/neon-org` commands.
 - `src/index.ts`: provider registration.
 - `test/`: Vitest unit tests and the gateway smoke test.
+- `openspec/`: planned changes and specs.
 - `CHANGELOG.md`: unreleased release notes and published version history.
 
 ## Neon AI Gateway Documentation
