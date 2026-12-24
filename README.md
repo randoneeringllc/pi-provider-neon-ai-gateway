@@ -163,7 +163,7 @@ powerlineConfig.layout.left = [
 ### Opt-in cap blocking
 
 By default, alerts are advisory and blocking is off.
-Enable the guard to stop agent turns when cumulative local spend reaches a known local comparison cap, or when known current prepaid balance is below $2:
+Enable the guard to refuse Neon requests when cumulative local spend reaches a known local comparison cap, or when known current prepaid balance is below $2:
 
 ```text
 /neon-cap-block on
@@ -175,9 +175,11 @@ The credit check uses current balance independently of local spend; exactly $2 i
 A low-credit block tells you to add credits rather than wait for a temporary retry:
 
 ```text
-Neon cap block: current prepaid balance $1.99 is below the $2.00 minimum. Add credits in the Neon Console to resume Gateway calls; a temporary retry does not replenish credits. This opt-in guard prevented the agent turn. Run /neon-cap-block off to disable it.
+Neon cap block: current prepaid balance $1.99 is below the $2.00 minimum. Add credits under Billing in the Neon Console to resume Gateway calls; a temporary retry does not replenish credits. No request was sent. Run /neon-cap-block off to disable this guard.
 ```
 
+The guard covers Neon models, `neon_decide`, `neon_embed`, and `neon_search`. Models from other providers keep working.
+It checks once per prompt, so a prompt that is already running can go past the limit.
 A local-cap block reports local spend and the local comparison cap instead.
 The guard requires a management key and a saved org, as before.
 If cap or balance lookup fails, the other known condition still applies; if neither condition can be verified, the guard fails open.

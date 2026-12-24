@@ -43,14 +43,21 @@ export function selectOrg(cwd: string): OrgSelection {
 
 export class OrgRouter {
 	#selection: OrgSelection | undefined;
+	blockReason: string | undefined;
 
 	refresh(cwd: string): OrgSelection {
 		this.#selection = selectOrg(cwd);
+		this.blockReason = undefined;
 		return this.#selection;
 	}
 
 	current(): OrgSelection {
 		return this.#selection ?? this.refresh(process.cwd());
+	}
+
+	forRequest(): OrgSelection {
+		const selection = this.current();
+		return selection.kind !== "error" && this.blockReason ? { kind: "error", message: this.blockReason } : selection;
 	}
 }
 
@@ -74,7 +81,7 @@ function nameStreamErrors(name: string, source: AssistantMessageEventStream): As
 
 export function routeStream(router: OrgRouter, stream: StreamFunction): StreamFunction {
 	return (model, context, options) => {
-		const selection = router.current();
+		const selection = router.forRequest();
 		if (selection.kind === "default") return stream(model, context, options);
 		if (selection.kind === "error") return missingBaseUrlStream(model, selection.message);
 		const { name, org } = selection;
