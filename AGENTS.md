@@ -18,7 +18,7 @@
 - `src/orgs.ts`: `/neon-org` commands.
 - `src/index.ts`: provider registration.
 - `test/`: Vitest unit tests and the gateway smoke test.
-- `openspec/`: local planning files. Git ignores this directory, so keep specs and follow-ups out of commits.
+- `openspec/` and `docs/superpowers/`: local planning files. Git ignores both, so keep specs, plans, and follow-ups out of commits.
 - `CHANGELOG.md`: unreleased release notes and published version history.
 
 ## Neon AI Gateway Documentation
