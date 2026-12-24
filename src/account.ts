@@ -27,6 +27,7 @@ import {
 	resolveNeonManagementKey,
 } from "./config.js";
 import { readAuthFile, writeAuthFile } from "./auth.js";
+import { selectOrg } from "./org-router.js";
 import { resolveActiveOrg } from "./orgs.js";
 
 const PROVIDER_ID = "neon";
@@ -52,7 +53,7 @@ export interface StoredNeonCredential {
  * Exported for direct testing. Returns zeros when the sessions dir does
  * not exist (first run).
  */
-export async function aggregateLocalSpend(agentDir: string): Promise<LocalSpend> {
+export async function aggregateLocalSpend(agentDir: string, org: string | null = null): Promise<LocalSpend> {
 	const root = join(agentDir, "sessions");
 	const files = await collectJsonlFiles(root);
 	let totalCost = 0;
@@ -70,6 +71,7 @@ export async function aggregateLocalSpend(agentDir: string): Promise<LocalSpend>
 		}
 		const lines = content.split("\n");
 		let fileContributed = false;
+		let activeOrg: string | null = null;
 		for (const line of lines) {
 			const trimmed = line.trim();
 			if (!trimmed) continue;
@@ -79,6 +81,12 @@ export async function aggregateLocalSpend(agentDir: string): Promise<LocalSpend>
 			} catch {
 				continue;
 			}
+			const recordedOrg = readRecordedOrg(parsed);
+			if (recordedOrg !== undefined) {
+				activeOrg = recordedOrg;
+				continue;
+			}
+			if (activeOrg !== org) continue;
 			const usage = extractNeonCost(parsed);
 			if (usage === undefined) continue;
 			totalCost += usage.cost;
@@ -113,6 +121,12 @@ async function collectJsonlFiles(root: string): Promise<string[]> {
 		}
 	}
 	return results;
+}
+
+function readRecordedOrg(value: unknown): string | null | undefined {
+	if (!isRecord(value) || value.type !== "custom" || value.customType !== "neon-org" || !isRecord(value.data)) return undefined;
+	const { org } = value.data;
+	return typeof org === "string" || org === null ? org : undefined;
 }
 
 interface NeonCostSample {
@@ -335,6 +349,42 @@ export async function readStoredNeonCredential(): Promise<StoredNeonCredential> 
 	};
 }
 
+export interface BillingContext {
+	org: string | null;
+	orgId?: string;
+	orgDisplay?: string;
+	managementKey?: string;
+	keyCommand: string;
+	keySource: string;
+	problem?: string;
+}
+
+export async function readBillingContext(cwd: string | undefined): Promise<BillingContext> {
+	const selection = selectOrg(cwd ?? process.cwd());
+	if (selection.kind === "linked") {
+		const { name, org } = selection;
+		const context = { org: name, keyCommand: `/neon-org add ${name}`, keySource: `the saved organization '${name}'` };
+		if (!org.managementKey || !org.orgId) {
+			return { ...context, problem: `Neon billing is unavailable here: '${name}' has no management key. Run /neon-org add ${name} to add one.` };
+		}
+		return { ...context, managementKey: org.managementKey, orgId: org.orgId, orgDisplay: `${name} (${org.orgId})` };
+	}
+	const context = { org: null, keyCommand: "/neon-login", keySource: "NEON_API_KEY env" };
+	if (selection.kind === "error") return { ...context, problem: selection.message };
+	const stored = await readStoredNeonCredential();
+	return {
+		...context,
+		orgId: stored.orgId,
+		managementKey: resolveNeonManagementKey({ processEnv: process.env, storedManagementKey: stored.managementKey }),
+		keySource: stored.managementKey ? "auth.json" : context.keySource,
+	};
+}
+
+async function resolveBillingOrg(billing: BillingContext, apiKey: string): Promise<{ orgId: string; orgDisplay: string }> {
+	if (billing.orgId && billing.orgDisplay) return { orgId: billing.orgId, orgDisplay: billing.orgDisplay };
+	return resolveActiveOrg({ storedOrgId: billing.orgId, apiKey });
+}
+
 async function persistOrgId(orgId: string): Promise<void> {
 	const file = readAuthFile();
 	const stored = file[PROVIDER_ID];
@@ -387,11 +437,12 @@ export function registerNeonSpendingLimitCommand(pi: ExtensionAPI): void {
 				requestedCents = cents;
 			}
 
-			const stored = await readStoredNeonCredential();
-			const managementKey = resolveNeonManagementKey({
-				processEnv: process.env as Record<string, string | undefined>,
-				storedManagementKey: stored.managementKey,
-			});
+			const billing = await readBillingContext(ctx.cwd);
+			if (billing.problem) {
+				ctx.ui.notify(billing.problem, "warning");
+				return;
+			}
+			const { managementKey } = billing;
 
 			if (!managementKey) {
 				ctx.ui.notify(
@@ -402,7 +453,7 @@ export function registerNeonSpendingLimitCommand(pi: ExtensionAPI): void {
 			}
 
 			try {
-				const active = await resolveActiveOrg({ storedOrgId: stored.orgId, apiKey: managementKey });
+				const active = await resolveBillingOrg(billing, managementKey);
 				const orgId = active.orgId;
 				const orgDisplay = active.orgDisplay;
 				if (requestedCents !== undefined) {
@@ -412,9 +463,8 @@ export function registerNeonSpendingLimitCommand(pi: ExtensionAPI): void {
 					} catch (error) {
 						const message = (error as Error).message;
 						if (/status (401|403)\b/.test(message)) {
-							const source = stored.managementKey ? "auth.json" : "NEON_API_KEY env";
 							ctx.ui.notify(
-								`Neon rejected the change: ${message}. The /neon-spending-limit set/clear commands require an organization admin API key. Re-run /neon-login with an admin napi_... key. Your current key is from ${source}.`,
+								`Neon rejected the change: ${message}. The /neon-spending-limit set/clear commands require an organization admin API key. Re-run ${billing.keyCommand} with an admin napi_... key. Your current key is from ${billing.keySource}.`,
 								"error",
 							);
 						} else {
@@ -426,13 +476,12 @@ export function registerNeonSpendingLimitCommand(pi: ExtensionAPI): void {
 				if (isClear) {
 					try {
 						await deleteSpendingLimit(orgId, managementKey);
-						ctx.ui.notify("Neon spending limit cleared.", "info");
+						ctx.ui.notify(`Neon spending limit cleared.\nOrg: ${orgDisplay}`, "info");
 					} catch (error) {
 						const message = (error as Error).message;
 						if (/status (401|403)\b/.test(message)) {
-							const source = stored.managementKey ? "auth.json" : "NEON_API_KEY env";
 							ctx.ui.notify(
-								`Neon rejected the change: ${message}. The /neon-spending-limit set/clear commands require an organization admin API key. Re-run /neon-login with an admin napi_... key. Your current key is from ${source}.`,
+								`Neon rejected the change: ${message}. The /neon-spending-limit set/clear commands require an organization admin API key. Re-run ${billing.keyCommand} with an admin napi_... key. Your current key is from ${billing.keySource}.`,
 								"error",
 							);
 						} else {
@@ -458,11 +507,12 @@ export function registerNeonAccountCommands(pi: ExtensionAPI): void {
 	pi.registerCommand("neon-balance", {
 		description: "Show org spending cap and this machine's local Neon spend",
 		handler: async (_args, ctx) => {
-			const stored = await readStoredNeonCredential();
-			const managementKey = resolveNeonManagementKey({
-				processEnv: process.env as Record<string, string | undefined>,
-				storedManagementKey: stored.managementKey,
-			});
+			const billing = await readBillingContext(ctx.cwd);
+			if (billing.problem) {
+				ctx.ui.notify(billing.problem, "warning");
+				return;
+			}
+			const { managementKey } = billing;
 
 			if (!managementKey) {
 				ctx.ui.notify(
@@ -476,14 +526,13 @@ export function registerNeonAccountCommands(pi: ExtensionAPI): void {
 				return;
 			}
 
-			let orgId = stored.orgId;
 			try {
-				const active = await resolveActiveOrg({ storedOrgId: stored.orgId, apiKey: managementKey });
+				const active = await resolveBillingOrg(billing, managementKey);
 				const orgId = active.orgId;
 				const orgDisplay = active.orgDisplay;
 				const cap = await fetchSpendingLimit(orgId, managementKey).catch(() => undefined);
 				const balance = await fetchAiGatewayCreditBalance(orgId, managementKey);
-				const local = await aggregateLocalSpend(getAgentDir());
+				const local = await aggregateLocalSpend(getAgentDir(), billing.org);
 
 				const lines: string[] = ["Neon account balance:"];
 				const row = (label: string, value: string) =>
@@ -523,7 +572,7 @@ export function registerNeonAccountCommands(pi: ExtensionAPI): void {
 				const message = (error as Error).message;
 				const level = /401|403|unauthor/i.test(message) ? "error" : "warning";
 				ctx.ui.notify(
-					`Could not reach the Neon management API: ${message}\nIf your management key is wrong, re-run /neon-login.`,
+					`Could not reach the Neon management API: ${message}\nIf your management key is wrong, re-run ${billing.keyCommand}.`,
 					level,
 				);
 			}

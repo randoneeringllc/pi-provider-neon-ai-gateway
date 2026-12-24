@@ -1,6 +1,6 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import { AI_GATEWAY_MIN_BALANCE_CENTS, aggregateLocalSpend, fetchAiGatewayCreditBalance, fetchSpendingLimit, formatUsd, readStoredNeonCredential } from "./account.js";
+import { AI_GATEWAY_MIN_BALANCE_CENTS, aggregateLocalSpend, fetchAiGatewayCreditBalance, fetchSpendingLimit, formatUsd, readBillingContext, readStoredNeonCredential } from "./account.js";
 import { readAuthFile, writeAuthFile } from "./auth.js";
 import { resolveNeonManagementKey } from "./config.js";
 
@@ -28,7 +28,8 @@ export function registerNeonCapBlockCommand(pi: ExtensionAPI): void {
 			const command = args.trim().toLowerCase();
 			if (command === "on" || command === "off") {
 				const stored = await readStoredNeonCredential();
-				const managementKey = resolveNeonManagementKey({ processEnv: process.env as Record<string, string | undefined>, storedManagementKey: stored.managementKey });
+				const managementKey = (await readBillingContext(ctx.cwd)).managementKey ??
+					resolveNeonManagementKey({ processEnv: process.env, storedManagementKey: stored.managementKey });
 				if (!managementKey) {
 					ctx.ui.notify("Neon cap blocking unavailable: no management key configured.", "warning");
 					return;
@@ -42,9 +43,12 @@ export function registerNeonCapBlockCommand(pi: ExtensionAPI): void {
 				return;
 			}
 			const enabled = readCapBlockEnabled();
-			const stored = await readStoredNeonCredential();
-			const managementKey = resolveNeonManagementKey({ processEnv: process.env as Record<string, string | undefined>, storedManagementKey: stored.managementKey });
-			if (!managementKey) {
+			const billing = await readBillingContext(ctx.cwd);
+			if (billing.problem) {
+				ctx.ui.notify(`Neon cap blocking is ${enabled ? "enabled" : "disabled"}. ${billing.problem}`, "warning");
+				return;
+			}
+			if (!billing.managementKey) {
 				ctx.ui.notify(`Neon cap blocking is ${enabled ? "enabled" : "disabled"}, but no management key is configured.`, "warning");
 				return;
 			}
@@ -57,13 +61,12 @@ export function registerNeonCapBlockGuard(pi: ExtensionAPI): void {
 	pi.on("before_agent_start", async (_event, ctx) => {
 		if (!readCapBlockEnabled()) return;
 		try {
-			const stored = await readStoredNeonCredential();
-			const managementKey = resolveNeonManagementKey({ processEnv: process.env as Record<string, string | undefined>, storedManagementKey: stored.managementKey });
-			if (!managementKey || !stored.orgId) return;
+			const { org, orgId, managementKey } = await readBillingContext(ctx.cwd);
+			if (!managementKey || !orgId) return;
 			const [cap, balance, local] = await Promise.all([
-				fetchSpendingLimit(stored.orgId, managementKey).catch(() => null),
-				fetchAiGatewayCreditBalance(stored.orgId, managementKey),
-				aggregateLocalSpend(getAgentDir()),
+				fetchSpendingLimit(orgId, managementKey).catch(() => null),
+				fetchAiGatewayCreditBalance(orgId, managementKey),
+				aggregateLocalSpend(getAgentDir(), org),
 			]);
 			let reason: string;
 			if (balance !== null && balance.balanceCents < AI_GATEWAY_MIN_BALANCE_CENTS) {
@@ -73,7 +76,7 @@ export function registerNeonCapBlockGuard(pi: ExtensionAPI): void {
 			} else {
 				return;
 			}
-			const message = `Neon cap block: ${reason} This opt-in guard prevented the agent turn. Run /neon-cap-block off to disable it.`;
+			const message = `Neon cap block${org ? ` for ${org}` : ""}: ${reason} This opt-in guard prevented the agent turn. Run /neon-cap-block off to disable it.`;
 			ctx.ui.notify(message, "error");
 			return { message: { customType: "neon-cap-block", content: message, display: true } };
 		} catch {

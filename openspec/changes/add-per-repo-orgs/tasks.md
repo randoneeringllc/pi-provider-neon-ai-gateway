@@ -26,12 +26,16 @@
 
 ## 5. Billing (PR 2)
 
-- [ ] 5.1 Record organization changes in the session file; verify one record per change and none for sessions that only use the default login
-- [ ] 5.2 Count local spend per organization; verify unmarked sessions, a link partway through a session, tool costs, a deleted worktree, and a removed organization
-- [ ] 5.3 Pass the resolved billing context to `/neon-balance`, `/neon-usage`, and `/neon-spending-limit`; verify that a linked organization without a key sends no management request even when `NEON_API_KEY` is set
-- [ ] 5.4 Apply the context to cap alerts, the footer percentage, and `/neon-cap-block`; verify both organization scenarios in the spec and that caches reset on change
-- [ ] 5.5 Update the README and changelog, then run `npm run check` and `npm test`; verify that both pass
+- [x] 5.1 Record organization changes in the session file; verify one record per change and none for sessions that only use the default login
+- [x] 5.2 Count local spend per organization; verify unmarked sessions, a link partway through a session, tool costs, a deleted worktree, and a removed organization
+- [x] 5.3 Pass the resolved billing context to `/neon-balance`, `/neon-usage`, and `/neon-spending-limit`; verify that a linked organization without a key sends no management request even when `NEON_API_KEY` is set
+- [x] 5.4 Apply the context to cap alerts, the footer percentage, and `/neon-cap-block`; verify both organization scenarios in the spec and that caches reset on change
+- [x] 5.5 Update the README and changelog, then run `npm run check` and `npm test`; verify that both pass
 - [ ] 5.6 Run `/neon-balance` in the kaneo repository and in this one; verify that each names the expected organization
+
+## 6. Make cap blocking stop requests (separate PR, existing bug)
+
+- [ ] 6.1 Make `/neon-cap-block` refuse the request itself, because pi's `before_agent_start` hook can only add a message; verify with the real pi CLI that no gateway request leaves when the balance is below $2 or local spend has reached the cap
 
 ## Workflow follow-up
 

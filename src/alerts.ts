@@ -10,10 +10,9 @@ import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import {
 	aggregateLocalSpend,
 	fetchSpendingLimit,
-	readStoredNeonCredential,
+	readBillingContext,
 	formatUsd,
 } from "./account.js";
-import { resolveNeonManagementKey } from "./config.js";
 
 export const ALERT_THRESHOLDS = [50, 80, 95] as const;
 const CAP_CACHE_TTL_MS = 15 * 60 * 1000;
@@ -29,11 +28,13 @@ interface CapCache {
 	fetchedAt: number;
 	managementKey: string;
 	orgId: string;
+	org: string | null;
 }
 
 interface StatusContext {
+	cwd?: string;
 	ui: {
-		setStatus: (key: string, value: string) => void;
+		setStatus: (key: string, value: string | undefined) => void;
 		notify?: (message: string, level: string) => void;
 	};
 }
@@ -47,32 +48,34 @@ let publishCache: CapCache | undefined;
  * intentionally leave the previous status untouched.
  */
 export async function publishNeonCapStatus(ctx: StatusContext): Promise<void> {
-	const stored = await readStoredNeonCredential();
-	const managementKey = resolveNeonManagementKey({
-		processEnv: process.env as Record<string, string | undefined>,
-		storedManagementKey: stored.managementKey,
-	});
-	if (!managementKey || !stored.orgId) return;
+	const { org, orgId, managementKey } = await readBillingContext(ctx.cwd);
+	if (!managementKey || !orgId) {
+		if (publishCache) {
+			publishCache = undefined;
+			ctx.ui.setStatus("neon-cap", undefined);
+		}
+		return;
+	}
 
 	const now = Date.now();
 	let cap: number | null;
 	if (
 		publishCache &&
 		publishCache.managementKey === managementKey &&
-		publishCache.orgId === stored.orgId &&
+		publishCache.orgId === orgId &&
 		now - publishCache.fetchedAt < CAP_CACHE_TTL_MS
 	) {
 		cap = publishCache.cap;
 	} else {
-		cap = await fetchSpendingLimit(stored.orgId, managementKey);
-		publishCache = { cap, fetchedAt: now, managementKey, orgId: stored.orgId };
+		cap = await fetchSpendingLimit(orgId, managementKey);
+		publishCache = { cap, fetchedAt: now, managementKey, orgId, org };
 	}
 	if (cap === null || cap <= 0) {
 		ctx.ui.setStatus("neon-cap", "no cap");
 		return;
 	}
 
-	const local = await aggregateLocalSpend(getAgentDir());
+	const local = await aggregateLocalSpend(getAgentDir(), org);
 	const percentage = Math.min(100, Math.round((local.totalCost / cap) * 100));
 	ctx.ui.setStatus("neon-cap", `${formatUsd(cap)} · ${percentage}%`);
 }
@@ -103,28 +106,24 @@ export function registerNeonAlertHooks(pi: ExtensionAPI): void {
 			publishContext = ctx as unknown as StatusContext;
 			await publishNeonCapStatus(publishContext);
 
-			const stored = await readStoredNeonCredential();
-			const managementKey = resolveNeonManagementKey({
-				processEnv: process.env as Record<string, string | undefined>,
-				storedManagementKey: stored.managementKey,
-			});
-			if (!managementKey || !stored.orgId) return;
+			const { org, orgId, managementKey } = await readBillingContext(ctx.cwd);
+			if (!managementKey || !orgId) return;
 
-			if (capCache && capCache.managementKey !== managementKey) {
+			if (capCache && (capCache.managementKey !== managementKey || capCache.orgId !== orgId || capCache.org !== org)) {
 				capCache = undefined;
 				warnedThresholds = new Set<number>();
 			}
 
-			const local = await aggregateLocalSpend(getAgentDir());
+			const local = await aggregateLocalSpend(getAgentDir(), org);
 			if (local.totalCost <= 0 || local.sessionCount === 0) return;
 
 			const now = Date.now();
 			let cap: number | null;
-			if (capCache && now - capCache.fetchedAt < CAP_CACHE_TTL_MS && capCache.orgId === stored.orgId) {
+			if (capCache && now - capCache.fetchedAt < CAP_CACHE_TTL_MS && capCache.orgId === orgId) {
 				cap = capCache.cap;
 			} else {
-				cap = await fetchSpendingLimit(stored.orgId, managementKey);
-				capCache = { cap, fetchedAt: now, managementKey, orgId: stored.orgId };
+				cap = await fetchSpendingLimit(orgId, managementKey);
+				capCache = { cap, fetchedAt: now, managementKey, orgId, org };
 			}
 			if (cap === null || cap <= 0) return;
 
@@ -133,7 +132,7 @@ export function registerNeonAlertHooks(pi: ExtensionAPI): void {
 				if (usedPct < threshold || warnedThresholds.has(threshold)) continue;
 				warnedThresholds.add(threshold);
 				ctx.ui.notify(
-					`Neon local spend alert: this machine has used ${formatUsd(local.totalCost)} (${threshold}%+ of the ${formatUsd(cap)} spending cap).`,
+					`Neon local spend alert: this machine has used ${formatUsd(local.totalCost)} (${threshold}%+ of the ${formatUsd(cap)} spending cap${org ? ` for ${org}` : ""}).`,
 					"warning",
 				);
 			}

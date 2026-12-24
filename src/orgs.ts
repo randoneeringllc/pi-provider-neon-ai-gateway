@@ -143,27 +143,33 @@ export function formatSelection(selection: OrgSelection, defaultOrgId?: string):
 
 async function addOrg(name: string, ctx: ExtensionCommandContext): Promise<void> {
 	validateOrgName(name);
-	if (getOrg(readOrgStore(), name) && !await ctx.ui.confirm(
-		`Replace '${name}'?`, "This replaces its saved token, URL, and management key. Its links stay in place.",
+	const saved = getOrg(readOrgStore(), name);
+	if (saved && !await ctx.ui.confirm(
+		`Update '${name}'?`, "Leave a field blank to keep its saved value. Its links stay in place.",
 	)) {
 		ctx.ui.notify(`Kept the saved credentials for '${name}'.`, "info");
 		return;
 	}
-	const cancelled = (): void => ctx.ui.notify(`Cancelled. Nothing was saved for '${name}'.`, "warning");
-	const token = (await ctx.ui.input(`Enter the AI Gateway token for '${name}'`))?.trim();
+	const cancelled = (): void => ctx.ui.notify(`Cancelled. Nothing was changed for '${name}'.`, "warning");
+	const keep = saved ? " (blank keeps the saved one)" : "";
+	const tokenInput = await ctx.ui.input(`Enter the AI Gateway token for '${name}'${keep}`);
+	if (tokenInput === undefined) return cancelled();
+	const token = tokenInput.trim() || saved?.token;
 	if (!token) return cancelled();
 	validateGatewayToken(token);
-	const baseUrlInput = await ctx.ui.input(`Enter the AI Gateway URL for '${name}'`, "https://br-example-api.ai.c-2.us-east-2.aws.neon.tech");
-	if (!baseUrlInput?.trim()) return cancelled();
-	const baseUrl = normalizeNeonBaseUrl(baseUrlInput);
-	const managementKeyInput = await ctx.ui.input(`Management API key for '${name}' (optional, enables billing commands; format: napi_...)`);
+	const baseUrlInput = await ctx.ui.input(`Enter the AI Gateway URL for '${name}'${keep}`, saved?.baseUrl ?? "https://br-example-api.ai.c-2.us-east-2.aws.neon.tech");
+	if (baseUrlInput === undefined) return cancelled();
+	const baseUrlValue = baseUrlInput.trim() || saved?.baseUrl;
+	if (!baseUrlValue) return cancelled();
+	const baseUrl = normalizeNeonBaseUrl(baseUrlValue);
+	const managementKeyInput = await ctx.ui.input(`Management API key for '${name}' (${saved?.managementKey ? "blank keeps the saved one" : "optional, enables billing commands"}; format: napi_...)`);
 	if (managementKeyInput === undefined) return cancelled();
-	const managementKey = managementKeyInput.trim() || undefined;
+	const managementKey = managementKeyInput.trim() || saved?.managementKey;
 	let orgId: string | undefined;
 	if (managementKey) {
 		validateManagementKey(managementKey);
 		const organizations = await listOrganizations(managementKey);
-		if (organizations.length === 0) throw new Error("That management key cannot access any organization. Nothing was saved.");
+		if (organizations.length === 0) throw new Error("That management key cannot access any organization. Nothing was changed.");
 		const options = organizations.map((org) => `${org.name} (${org.id})`);
 		const choice = await ctx.ui.select(`Which organization owns the '${name}' gateway token?`, options);
 		if (choice === undefined) return cancelled();

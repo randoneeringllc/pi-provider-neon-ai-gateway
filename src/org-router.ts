@@ -113,5 +113,13 @@ export function publishOrgStatus(ui: { setStatus?: (key: string, text: string | 
 
 export function registerOrgRouting(pi: ExtensionAPI, router: OrgRouter): void {
 	pi.on("session_start", (_event, ctx) => { publishOrgStatus(ctx.ui, router.refresh(ctx.cwd)); });
-	pi.on("before_agent_start", (_event, ctx) => { publishOrgStatus(ctx.ui, router.refresh(ctx.cwd)); });
+	pi.on("before_agent_start", (_event, ctx) => {
+		const selection = router.refresh(ctx.cwd);
+		publishOrgStatus(ctx.ui, selection);
+		if (selection.kind === "error") return;
+		const org = selection.kind === "linked" ? selection.name : null;
+		const recorded = [...ctx.sessionManager?.getEntries() ?? []].reverse().find((entry) => entry.type === "custom" && entry.customType === "neon-org");
+		const last = recorded?.type === "custom" ? (recorded.data as { org?: string | null } | undefined)?.org ?? null : null;
+		if (org !== last) pi.appendEntry("neon-org", { org });
+	});
 }
