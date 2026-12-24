@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { defineTool, getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { readAuthFile } from "./auth.js";
 import { NEON_AI_GATEWAY_TOKEN_ENV } from "./config.js";
+import { OrgRouter, withGatewayCredential } from "./org-router.js";
 import { decisionOutput, decisionParameters, decisionUsage, requestNeonDecision, type DecisionCredential } from "./decisions.js";
 
 function preferencePath(): string {
@@ -52,7 +53,7 @@ export function readNeonDecisionCredential(): DecisionCredential | undefined {
 	return fallback;
 }
 
-export function registerNeonDecisionTool(pi: ExtensionAPI): void {
+export function registerNeonDecisionTool(pi: ExtensionAPI, router: OrgRouter = new OrgRouter()): void {
 	const register = (): void => {
 		const enabled = readDecisionEnabled();
 		pi.registerTool(defineTool({
@@ -67,7 +68,8 @@ export function registerNeonDecisionTool(pi: ExtensionAPI): void {
 			async execute(_toolCallId, params, signal, _onUpdate, ctx) {
 				// Hidden declarations alone cannot protect calls queued before disabling.
 				if (!readDecisionEnabled()) throw new Error("Neon decisions are disabled. Run /neon-decide enable to use this tool.");
-				const result = await requestNeonDecision(params, { credential: readNeonDecisionCredential(), signal, cwd: ctx.cwd });
+				const result = await withGatewayCredential(router.current(), readNeonDecisionCredential, (credential) =>
+					requestNeonDecision(params, { credential, signal, cwd: ctx.cwd }));
 				const text = JSON.stringify(result);
 				return {
 					content: [{ type: "text", text: text.length <= 32_000 ? text : `${text.slice(0, 32_000)}\n[Decision result truncated. Ask fewer questions for the full text.]` }],

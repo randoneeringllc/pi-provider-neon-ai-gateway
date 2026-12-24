@@ -23,6 +23,8 @@ import {
 	NEON_PROVIDER_IDS,
 	normalizeNeonBaseUrl,
 } from "./config.js";
+import { selectOrg } from "./org-router.js";
+import { formatSelection } from "./orgs.js";
 
 const PROVIDER_ID = "neon";
 
@@ -229,8 +231,10 @@ export function registerNeonAuthCommands(pi: ExtensionAPI, catalogMode: CatalogM
 				};
 			});
 			const allConfigured = providerStatuses.every((provider) => !provider.enabled || provider.configured);
+			const selection = selectOrg(ctx.cwd ?? process.cwd());
 			ctx.ui.notify(
 				[
+					...(selection.kind === "default" ? [] : [formatSelection(selection), "The status below describes your default login."]),
 					`Neon AI Gateway status:`,
 					...providerStatuses.map(({ id, enabled, configured }) =>
 						`  ${id}: ${!enabled ? "not enabled" : configured ? "configured" : "missing"}`,

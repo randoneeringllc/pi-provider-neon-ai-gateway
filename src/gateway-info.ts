@@ -3,6 +3,7 @@ import { readStoredNeonCredential } from "./account.js";
 import { validateGatewayToken } from "./auth.js";
 import { NEON_API_BASE_URL, NEON_AI_GATEWAY_TOKEN_ENV, resolveNeonBaseUrl, resolveNeonManagementKey } from "./config.js";
 import { readNeonDecisionCredential } from "./decision-tool.js";
+import { selectOrg, withGatewayCredential, type GatewayCredential, type OrgSelection } from "./org-router.js";
 import { listOrganizations } from "./orgs.js";
 
 const METRICS = {
@@ -53,8 +54,11 @@ async function getJson(url: string, key: string, label: string): Promise<unknown
 	}
 }
 
-export async function formatLiveNeonModels(): Promise<string> {
-	const credential = readNeonDecisionCredential();
+export function formatLiveNeonModels(selection: OrgSelection = selectOrg(process.cwd())): Promise<string> {
+	return withGatewayCredential(selection, readNeonDecisionCredential, formatModelsFor);
+}
+
+async function formatModelsFor(credential: GatewayCredential | undefined): Promise<string> {
 	const token = credential?.key?.trim() || credential?.env?.[NEON_AI_GATEWAY_TOKEN_ENV]?.trim() || process.env[NEON_AI_GATEWAY_TOKEN_ENV]?.trim();
 	const base = resolveNeonBaseUrl({ credentialEnv: credential?.env, processEnv: process.env });
 	if (!token || !base) throw new Error("Live model discovery needs a gateway token and URL. Run /neon-login or set both gateway environment variables.");

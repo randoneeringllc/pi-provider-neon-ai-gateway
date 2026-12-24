@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "
 import { join } from "node:path";
 import { defineTool, getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { readNeonDecisionCredential } from "./decision-tool.js";
+import { OrgRouter, withGatewayCredential } from "./org-router.js";
 import { embeddingParameters, embeddingUsage, requestNeonEmbedding } from "./embeddings.js";
 
 function preferencePath(): string {
@@ -25,7 +26,7 @@ function writeEmbeddingEnabled(enabled: boolean): void {
 		try { unlinkSync(temporary); } catch { /* Rename already consumed the temporary file. */ }
 	}
 }
-export function registerNeonEmbeddingTool(pi: ExtensionAPI): void {
+export function registerNeonEmbeddingTool(pi: ExtensionAPI, router: OrgRouter = new OrgRouter()): void {
 	const register = (): void => {
 		const enabled = readEmbeddingEnabled();
 		pi.registerTool(defineTool({
@@ -38,7 +39,8 @@ export function registerNeonEmbeddingTool(pi: ExtensionAPI): void {
 			annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
 			async execute(_toolCallId, params, signal) {
 				if (!readEmbeddingEnabled()) throw new Error("Neon embeddings are disabled. Run /neon-embed enable to use this tool.");
-				const result = await requestNeonEmbedding(params, { credential: readNeonDecisionCredential(), signal });
+				const result = await withGatewayCredential(router.current(), readNeonDecisionCredential, (credential) =>
+					requestNeonEmbedding(params, { credential, signal }));
 				return { content: [{ type: "text", text: JSON.stringify(result) }], details: result, usage: embeddingUsage(result, params.model) };
 			},
 		}));
