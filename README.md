@@ -403,6 +403,12 @@ Claude chat completions omit `reasoning_effort`, so use `neon-anthropic` to sele
 Other Claude models keep the pinned SDK's existing thinking behavior.
 See [Neon's native thinking reference](https://neon.com/docs/ai-gateway/anthropic-messages#extended-thinking).
 
+Newer Claude models tie each thinking block to the system prompt and tools it was written under.
+After `/reload` or a tool change, they reject earlier thinking with `The block is bound to a different conversation`.
+The extension then resends the request once without the earlier thinking blocks and keeps removing them for the rest of that pi session.
+Claude loses that earlier reasoning, and prompt caching restarts, but new thinking stays.
+Neon's gateway rejects Anthropic's `thinking.block_binding` setting, so the extension removes the blocks itself.
+
 On chat completions, these models accept function tools only with `reasoning_effort: "none"`: gpt-5-4, gpt-5-4-mini, gpt-5-4-nano, gpt-5-5, gpt-5-6-luna, gpt-5-6-sol, gpt-5-6-terra, gpt-6-1-terra, gpt-6-luna, and gpt-6-sol.
 The extension sets `none` automatically when tools are present; reasoning without tools keeps the requested effort.
 Function tools cannot work on chat for `gpt-6-1-sol` and `gpt-6-astra` (they reject `none` too); use `neon-responses` for tool-driven work with those models.

@@ -28,6 +28,7 @@ import {
 import type {
 	Api,
 	AssistantMessage,
+	AssistantMessageEvent,
 	AssistantMessageEventStream,
 	Context,
 	FetchFunction,
@@ -43,6 +44,9 @@ import {
 import { canonicalModelId, MODEL_CAPABILITIES } from "./models.js";
 
 type NeonApi = "openai-completions";
+
+const PREFIX_MISMATCH = /bound to a different conversation/u;
+const STRIPPED_THINKING = new Map<string, number>();
 
 // Native thinking modes follow Neon's contract and live Fable 5.2 and Claude 5.6 probes.
 const CLAUDE_THINKING_MODES: Record<string, "adaptive" | "always-adaptive" | "between-tools"> = {
@@ -617,22 +621,62 @@ export function streamNeonAnthropic(
 			...(MODEL_CAPABILITIES[id]?.temperature === false ? { supportsTemperature: false } : {}),
 		},
 	};
-	const wrappedOptions: SimpleStreamOptions = {
+	let sentMessages = 0;
+	const attempt = (strip: number): AssistantMessageEventStream => anthropicMessagesApi().streamSimple(resolvedModel, transcript, {
 		...options,
 		// These models cannot disable thinking; use the lowest supported effort.
 		reasoning: options?.reasoning ?? (mode === "always-adaptive" ? "low" : undefined),
-	};
-	if (mode === "between-tools") {
-		wrappedOptions.onPayload = async (payload, m) => {
-			const transformed = isRecord(payload) && isRecord(payload.thinking) && payload.thinking.type === "disabled"
+		onPayload: async (payload, m) => {
+			let transformed = mode === "between-tools" && isRecord(payload) && isRecord(payload.thinking) && payload.thinking.type === "disabled"
 				? { ...payload, thinking: { type: "between_tools" } }
 				: payload;
 			const result = await options?.onPayload?.(transformed, m);
-			return result === undefined ? transformed : result;
-		};
-	}
+			if (result !== undefined) transformed = result;
+			if (!isRecord(transformed) || !Array.isArray(transformed.messages)) return transformed;
+			sentMessages = transformed.messages.length;
+			return strip > 0 ? { ...transformed, messages: withoutThinking(transformed.messages, strip) } : transformed;
+		},
+	});
 
-	return anthropicMessagesApi().streamSimple(resolvedModel, transcript, wrappedOptions);
+	const sessionId = options?.sessionId;
+	const stripped = sessionId ? STRIPPED_THINKING.get(sessionId) ?? 0 : 0;
+	const output = createAssistantMessageEventStream();
+	void (async () => {
+		const pending: AssistantMessageEvent[] = [];
+		let relaying = false;
+		for await (const event of attempt(stripped)) {
+			if (relaying) {
+				output.push(event);
+				continue;
+			}
+			if (event.type === "start") {
+				pending.push(event);
+				continue;
+			}
+			if (event.type === "error" && event.reason === "error" && sentMessages > stripped &&
+				PREFIX_MISMATCH.test(event.error.errorMessage ?? "")) {
+				const cutoff = sentMessages;
+				if (sessionId) STRIPPED_THINKING.set(sessionId, cutoff);
+				for await (const retried of attempt(cutoff)) output.push(retried);
+				output.end();
+				return;
+			}
+			relaying = true;
+			for (const held of pending) output.push(held);
+			output.push(event);
+		}
+		for (const held of relaying ? [] : pending) output.push(held);
+		output.end();
+	})();
+	return output;
+}
+
+function withoutThinking(messages: unknown[], count: number): unknown[] {
+	return messages.flatMap((message, index) => {
+		if (index >= count || !isRecord(message) || message.role !== "assistant" || !Array.isArray(message.content)) return [message];
+		const content = message.content.filter((block) => !isRecord(block) || (block.type !== "thinking" && block.type !== "redacted_thinking"));
+		return content.length > 0 ? [{ ...message, content }] : [];
+	});
 }
 
 const RESPONSES_SAMPLING_REJECTING_MODELS = new Set(["gpt-6-luna", "gpt-6-sol", "gpt-6-1-sol", "gpt-6-astra", "gpt-6-2-astra", "gpt-6-2-sol", "gpt-6-3-astra"]);
