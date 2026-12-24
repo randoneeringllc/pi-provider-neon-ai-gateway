@@ -204,10 +204,13 @@ Everywhere else, pi keeps using your default login from `/neon-login` or the env
 - If you move a linked repository, link it again. Until then, it uses your default login. `/neon-org` marks links whose folder is missing.
 - Pi stores saved orgs in `~/.pi/agent/neon-orgs.json`, readable only by you. Files in a repository cannot choose an org.
 - Pi lists Neon models only when a default login exists, so keep one configured.
+- `/neon-balance`, `/neon-usage`, `/neon-spending-limit`, cap alerts, and `/neon-cap-block` follow the linked org. They need that org's own management key and never use `NEON_API_KEY` or your default key for it.
+- Local spend is counted per org from the first prompt after you link. Earlier costs stay with your default login.
+- To add a management key or rotate a token later, run `/neon-org add <name>` again. Leave a field blank to keep its saved value.
 
 ### Multi-org
 
-`/neon-balance`, `/neon-spending-limit`, and the cap-alerts hook use the org persisted in `auth.json` under `neon.orgId`. To list or switch:
+Outside linked repositories, `/neon-balance`, `/neon-spending-limit`, and the cap-alerts hook use the org persisted in `auth.json` under `neon.orgId`. To list or switch:
 
 ```text
 /neon-org

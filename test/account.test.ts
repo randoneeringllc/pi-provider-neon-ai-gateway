@@ -766,7 +766,7 @@ describe("/neon-spending-limit set/clear", () => {
 		globalThis.fetch = (async (_url, init) => { request = init; return new Response(null, { status: 204 }); }) as typeof fetch;
 		await handler()("clear", ctx());
 		expect(request?.method).toBe("DELETE");
-		expect(notifications[0]?.message).toBe("Neon spending limit cleared.");
+		expect(notifications[0]?.message).toMatch(/^Neon spending limit cleared\.\nOrg: org-/u);
 	});
 	it("renders the admin-key error for 403", async () => {
 		globalThis.fetch = (async () => new Response(JSON.stringify({ message: "forbidden" }), { status: 403 })) as typeof fetch;

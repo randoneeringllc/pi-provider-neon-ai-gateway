@@ -25,6 +25,10 @@ The system SHALL let the user save a named organization with a gateway token, a 
 - **WHEN** the user adds a name that is already saved
 - **THEN** the system asks for confirmation before replacing its credentials and keeps its linked repositories
 
+#### Scenario: Update one credential
+- **WHEN** the user leaves a field blank while updating a saved organization
+- **THEN** the system keeps that field's saved value
+
 ### Requirement: Protect saved credentials
 The system SHALL store organization credentials in the user's pi agent directory with owner-only file permissions. It SHALL NOT write credentials or links into a repository, and SHALL NOT show credentials in output.
 

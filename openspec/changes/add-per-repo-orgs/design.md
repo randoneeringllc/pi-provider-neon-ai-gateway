@@ -75,7 +75,7 @@ The state is `default`, `linked`, or `error`. The error state makes streams and 
 
 When the active organization differs from the last one recorded in the session, the extension calls `pi.appendEntry("neon-org", { org })` before the turn, with `null` for the default login.
 `aggregateLocalSpend` reads entries in file order and assigns each cost to the latest record, or to the default login when there is none.
-Records hold the local name and Neon organization ID, never credentials.
+Records hold only the local name, because an organization saved without a management key has no known Neon ID.
 
 Working out the organization later from the session's folder would fail once a worktree is deleted, and would reassign costs from before the link.
 
@@ -98,7 +98,7 @@ The name goes at the end because pi recognizes some context-overflow errors only
 - [A repository moves and its link stops matching] → Requests would use the default login. `/neon-org` marks links whose path no longer exists, and the footer shows no organization.
 - [Subagents that run in a separate clone] → They need their own link. Registered worktrees match without one.
 - [Terminal input shows the pasted token] → Same as `/neon-login` today.
-- [Organization removed after costs were recorded] → Its costs keep its recorded ID and stay out of the default total.
+- [Organization removed after costs were recorded] → Its costs keep its recorded name and stay out of the default total. Saving a different organization under the same name would inherit them.
 
 ## Migration Plan
 

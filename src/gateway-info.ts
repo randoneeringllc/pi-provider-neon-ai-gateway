@@ -1,7 +1,7 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { readStoredNeonCredential } from "./account.js";
+import { readBillingContext } from "./account.js";
 import { validateGatewayToken } from "./auth.js";
-import { NEON_API_BASE_URL, NEON_AI_GATEWAY_TOKEN_ENV, resolveNeonBaseUrl, resolveNeonManagementKey } from "./config.js";
+import { NEON_API_BASE_URL, NEON_AI_GATEWAY_TOKEN_ENV, resolveNeonBaseUrl } from "./config.js";
 import { readNeonDecisionCredential } from "./decision-tool.js";
 import { selectOrg, withGatewayCredential, type GatewayCredential, type OrgSelection } from "./org-router.js";
 import { listOrganizations } from "./orgs.js";
@@ -97,7 +97,7 @@ function sumPeriods(totals: Totals, value: unknown): void {
 	}
 }
 
-export async function formatNeonUsage(apiKey: string, orgId: string, projectId?: string): Promise<string> {
+export async function formatNeonUsage(apiKey: string, orgId: string, projectId?: string, orgDisplay = orgId): Promise<string> {
 	const kind = projectId ? "branches" : "projects";
 	const end = new Date();
 	end.setUTCHours(0, 0, 0, 0);
@@ -130,7 +130,7 @@ export async function formatNeonUsage(apiKey: string, orgId: string, projectId?:
 	}
 	const lines = [
 		`Neon Gateway usage by ${projectId ? "branch" : "project"}: ${start.toISOString().slice(0, 10)} to ${end.toISOString().slice(0, 10)} (exclusive, UTC)`,
-		projectId ? `Org: ${orgId} | Project: ${projectId}` : `Org: ${orgId}`,
+		projectId ? `Org: ${orgDisplay} | Project: ${projectId}` : `Org: ${orgDisplay}`,
 	];
 	for (const [id, totals] of [...results].sort(([a], [b]) => a.localeCompare(b))) {
 		const values = Object.entries(METRICS).flatMap(([metric, label]) => {
@@ -154,12 +154,13 @@ export function registerNeonUsageCommand(pi: ExtensionAPI): void {
 				return;
 			}
 			try {
-				const stored = await readStoredNeonCredential();
-				const key = resolveNeonManagementKey({ processEnv: process.env, storedManagementKey: stored.managementKey });
+				const billing = await readBillingContext(ctx.cwd);
+				if (billing.problem) throw new Error(billing.problem);
+				const key = billing.managementKey;
 				if (!key) throw new Error("Neon usage needs a management key. Run /neon-login or set NEON_API_KEY.");
-				const orgId = stored.orgId ?? (await listOrganizations(key))[0]?.id;
+				const orgId = billing.orgId ?? (await listOrganizations(key))[0]?.id;
 				if (!orgId) throw new Error("Neon returned no organization for this management key.");
-				ctx.ui.notify(await formatNeonUsage(key, orgId, projectId), "info");
+				ctx.ui.notify(await formatNeonUsage(key, orgId, projectId, billing.orgDisplay), "info");
 			} catch (error) {
 				ctx.ui.notify(error instanceof Error ? error.message : "Neon usage lookup failed.", "warning");
 			}

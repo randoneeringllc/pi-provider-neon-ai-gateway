@@ -105,6 +105,16 @@ describe("saved organization commands", () => {
 		expect(readOrgStore().links).toHaveLength(1);
 	});
 
+	it("adds a management key without asking for the token again", async () => {
+		saveOrg("kaneo", ORG);
+		inputs = ["", "", "napi_secret", "Kaneo (org-kaneo)"];
+		await run("neon-org", "add kaneo");
+		expect(readOrgStore().orgs.kaneo).toEqual({ ...ORG, managementKey: "napi_secret", orgId: "org-kaneo" });
+		inputs = ["", undefined];
+		expect(await run("neon-org", "add kaneo")).toContain("Nothing was changed");
+		expect(readOrgStore().orgs.kaneo?.managementKey).toBe("napi_secret");
+	});
+
 	it("links from a subfolder, explains the choice, and unlinks", async () => {
 		saveOrg("kaneo", ORG);
 		const sub = join(repo, "apps");
