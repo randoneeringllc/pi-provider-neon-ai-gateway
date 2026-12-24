@@ -125,6 +125,7 @@ All notable changes to `pi-provider-neon-ai-gateway` are documented here. Versio
 
 ### Fixed
 
+- `/neon-cap-block` now refuses Neon model and tool requests. Before, it only added a message that said the turn was prevented, and the request still went out. Models from other providers keep working while it blocks.
 - GPT-6.1 Sol and GPT-6 Astra on `neon-responses` no longer fail with `400 Unsupported parameter: 'temperature'` when a temperature or `top_p` is set. Pi now drops both fields for these models.
 - `neon_decide` image requests on Jev 1.16 now send the `TypeSafe-Danger-Zone-Images` opt-in header. Without it, the gateway returned `400 Images are experimental`. Live testing shows Jev 1.16 also needs images at least 280 × 280 pixels.
 - 429 `REQUEST_LIMIT_EXCEEDED` responses now surface the `Retry-After` value as `; retry after Ns` in the streamed error message. The helper is no-op when `Retry-After` is missing, malformed, zero, non-positive, or when the 429 has a different error code.

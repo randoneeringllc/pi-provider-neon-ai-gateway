@@ -3,6 +3,7 @@ import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { AI_GATEWAY_MIN_BALANCE_CENTS, aggregateLocalSpend, fetchAiGatewayCreditBalance, fetchSpendingLimit, formatUsd, readBillingContext, readStoredNeonCredential } from "./account.js";
 import { readAuthFile, writeAuthFile } from "./auth.js";
 import { resolveNeonManagementKey } from "./config.js";
+import { OrgRouter } from "./org-router.js";
 
 const PROVIDER_ID = "neon";
 
@@ -21,9 +22,9 @@ async function persistCapBlockEnabled(enabled: boolean): Promise<void> {
 	await writeAuthFile(file);
 }
 
-export function registerNeonCapBlockCommand(pi: ExtensionAPI): void {
+export function registerNeonCapBlockCommand(pi: ExtensionAPI, router: OrgRouter = new OrgRouter()): void {
 	pi.registerCommand("neon-cap-block", {
-		description: "Enable or disable blocking turns at the local Neon cap or below $2 credit",
+		description: "Enable or disable blocking Neon requests at the local Neon cap or below $2 credit",
 		handler: async (args, ctx) => {
 			const command = args.trim().toLowerCase();
 			if (command === "on" || command === "off") {
@@ -35,6 +36,7 @@ export function registerNeonCapBlockCommand(pi: ExtensionAPI): void {
 					return;
 				}
 				await persistCapBlockEnabled(command === "on");
+				if (command === "off") router.blockReason = undefined;
 				ctx.ui.notify(`Neon cap blocking ${command === "on" ? "enabled" : "disabled"}.`, "info");
 				return;
 			}
@@ -57,10 +59,11 @@ export function registerNeonCapBlockCommand(pi: ExtensionAPI): void {
 	});
 }
 
-export function registerNeonCapBlockGuard(pi: ExtensionAPI): void {
+export function registerNeonCapBlockGuard(pi: ExtensionAPI, router: OrgRouter): void {
 	pi.on("before_agent_start", async (_event, ctx) => {
-		if (!readCapBlockEnabled()) return;
+		router.blockReason = undefined;
 		try {
+			if (!readCapBlockEnabled()) return;
 			const { org, orgId, managementKey } = await readBillingContext(ctx.cwd);
 			if (!managementKey || !orgId) return;
 			const [cap, balance, local] = await Promise.all([
@@ -70,15 +73,13 @@ export function registerNeonCapBlockGuard(pi: ExtensionAPI): void {
 			]);
 			let reason: string;
 			if (balance !== null && balance.balanceCents < AI_GATEWAY_MIN_BALANCE_CENTS) {
-				reason = `current prepaid balance ${formatUsd(balance.balanceCents / 100)} is below the ${formatUsd(AI_GATEWAY_MIN_BALANCE_CENTS / 100)} minimum. Add credits in the Neon Console to resume Gateway calls; a temporary retry does not replenish credits.`;
+				reason = `current prepaid balance ${formatUsd(balance.balanceCents / 100)} is below the ${formatUsd(AI_GATEWAY_MIN_BALANCE_CENTS / 100)} minimum. Add credits under Billing in the Neon Console to resume Gateway calls; a temporary retry does not replenish credits.`;
 			} else if (cap !== null && local.totalCost >= cap) {
-				reason = `local spend ${formatUsd(local.totalCost)} has reached the local comparison cap of ${formatUsd(cap)} on this machine.`;
+				reason = `local spend ${formatUsd(local.totalCost)} has reached the local comparison cap of ${formatUsd(cap)} on this machine. This is a local estimate, not your Neon billing total.`;
 			} else {
 				return;
 			}
-			const message = `Neon cap block${org ? ` for ${org}` : ""}: ${reason} This opt-in guard prevented the agent turn. Run /neon-cap-block off to disable it.`;
-			ctx.ui.notify(message, "error");
-			return { message: { customType: "neon-cap-block", content: message, display: true } };
+			router.blockReason = `Neon cap block${org ? ` for ${org}` : ""}: ${reason} No request was sent. Run /neon-cap-block off to disable this guard.`;
 		} catch {
 			// Fail open if the limit cannot be verified.
 		}

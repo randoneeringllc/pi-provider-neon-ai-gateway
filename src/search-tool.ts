@@ -42,7 +42,7 @@ export function registerNeonSearchTool(pi: ExtensionAPI, router: OrgRouter = new
 			annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
 			async execute(_toolCallId, params, signal) {
 				if (!readSearchEnabled()) throw new Error("Neon search is disabled. Run /neon-search enable to use this tool.");
-				const result = await withGatewayCredential(router.current(), readNeonDecisionCredential, (credential) =>
+				const result = await withGatewayCredential(router.forRequest(), readNeonDecisionCredential, (credential) =>
 					requestNeonSearch(params, { credential, signal }));
 				const status = !result.searched ? "No web search reported. Treat this answer as unsourced."
 					: result.sources.length ? "Sources:" : "Search ran, but no source links were returned.";

@@ -68,7 +68,7 @@ export function registerNeonDecisionTool(pi: ExtensionAPI, router: OrgRouter = n
 			async execute(_toolCallId, params, signal, _onUpdate, ctx) {
 				// Hidden declarations alone cannot protect calls queued before disabling.
 				if (!readDecisionEnabled()) throw new Error("Neon decisions are disabled. Run /neon-decide enable to use this tool.");
-				const result = await withGatewayCredential(router.current(), readNeonDecisionCredential, (credential) =>
+				const result = await withGatewayCredential(router.forRequest(), readNeonDecisionCredential, (credential) =>
 					requestNeonDecision(params, { credential, signal, cwd: ctx.cwd }));
 				const text = JSON.stringify(result);
 				return {

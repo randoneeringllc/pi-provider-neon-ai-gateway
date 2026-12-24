@@ -85,8 +85,8 @@ export default function (pi: ExtensionAPI): void {
 	registerNeonDecisionTool(pi, router);
 	registerNeonEmbeddingTool(pi, router);
 	registerNeonSearchTool(pi, router);
-	registerNeonCapBlockCommand(pi);
-	registerNeonCapBlockGuard(pi);
+	registerNeonCapBlockCommand(pi, router);
+	registerNeonCapBlockGuard(pi, router);
 	registerNeonAccountCommands(pi);
 	registerNeonAlertHooks(pi);
 	registerNeonSpendingLimitCommand(pi);

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { Api, AssistantMessageEventStream, Context, Model, SimpleStreamOptions } from "@earendil-works/pi-ai/compat";
 import { appendFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,6 +10,8 @@ import { linkLocation, removeOrg, saveOrg, type SavedOrg } from "../src/org-stor
 import { setAgentDir, unsetAgentDir } from "./helpers/agent-dir.js";
 
 type Command = Parameters<ExtensionAPI["registerCommand"]>[1];
+type Tool = Parameters<ExtensionAPI["registerTool"]>[0];
+type Provider = { models: Model<Api>[]; api: Api; streamSimple: (model: Model<Api>, context: Context, options?: SimpleStreamOptions) => AssistantMessageEventStream };
 type Handler = (event: unknown, ctx: unknown) => unknown;
 type Entry = Record<string, unknown>;
 
@@ -28,11 +31,14 @@ describe("billing per organization", () => {
 
 	function app(entries: Entry[] = []) {
 		const commands = new Map<string, Command>();
+		const providers = new Map<string, Provider>();
+		const tools = new Map<string, Tool>();
 		const handlers: [string, Handler][] = [];
 		const notes: string[] = [];
 		const status = new Map<string, string | undefined>();
 		registerExtension({
-			registerProvider: vi.fn(), registerTool: vi.fn(),
+			registerProvider: (name: string, config: Provider) => { providers.set(name, config); },
+			registerTool: (tool: Tool) => { tools.set(tool.name, tool); },
 			registerCommand: (name: string, command: Command) => { commands.set(name, command); },
 			on: (event: string, handler: Handler) => { handlers.push([event, handler]); },
 			appendEntry: (customType: string, data: unknown) => { entries.push({ type: "custom", customType, data }); },
@@ -44,6 +50,15 @@ describe("billing per organization", () => {
 		return {
 			entries, notes, status,
 			run: async (name: string, args: string, cwd: string) => { await commands.get(name)!.handler(args, ctx(cwd) as never); return notes.at(-1)!; },
+			stream: async (name: string) => {
+				const provider = providers.get(name)!;
+				const stream = provider.streamSimple({ ...provider.models[0]!, api: provider.api, provider: name } as Model<Api>,
+					{ messages: [{ role: "user", content: "hi", timestamp: 0 }] },
+					{ apiKey: "nt_live_me", env: { NEON_AI_GATEWAY_BASE_URL: "https://me.example" }, maxRetries: 0 } as SimpleStreamOptions);
+				for await (const event of stream) if (event.type === "error") return event.error.errorMessage;
+				return undefined;
+			},
+			tool: (name: string, params: unknown) => tools.get(name)!.execute("call", params as never, undefined, undefined, { cwd: "/" } as never),
 			emit: async (event: string, cwd: string) => {
 				const results = [];
 				for (const [name, handler] of handlers) if (name === event) results.push(await handler({}, ctx(cwd)));
@@ -150,16 +165,46 @@ describe("billing per organization", () => {
 		expect(await pi.emit("before_agent_start", repo)).toEqual([]);
 		expect(pi.status.get("neon-cap")).toBe("$100.00 · 1%");
 		expect(pi.notes).toEqual([]);
-		expect(await pi.emit("before_agent_start", other)).toHaveLength(1);
+		expect(await pi.stream("neon")).not.toContain("Neon cap block");
+		await pi.emit("before_agent_start", other);
+		expect(await pi.stream("neon")).toMatch(/^Neon cap block: local spend \$50\.00/u);
 		expect(pi.status.get("neon-cap")).toBe("$10.00 · 100%");
-		expect(pi.notes.join("\n")).toMatch(/local spend \$50\.00/u);
 	});
 
-	it("guards the linked organization's low balance without affecting the default", async () => {
+	it("sends no model or tool request while blocked, and none are blocked in the default login", async () => {
 		balances["org-kaneo"] = 199;
+		writeFileSync(join(agent, "neon-catalog.json"), JSON.stringify({ mode: "all" }));
+		for (const name of ["decisions", "embeddings", "search"]) writeFileSync(join(agent, `neon-${name}.json`), JSON.stringify({ enabled: true }));
+		vi.stubEnv("NEON_AI_GATEWAY_TOKEN", "nt_live_me");
+		vi.stubEnv("NEON_AI_GATEWAY_BASE_URL", "https://me.example");
 		const pi = app();
-		expect(JSON.stringify(await pi.emit("before_agent_start", repo))).toMatch(/kaneo.*\$1\.99/su);
-		expect(await pi.emit("before_agent_start", other)).toEqual([]);
+		const calls = [
+			...["neon", "neon-anthropic", "neon-responses", "neon-gemini"].map((name) => () => pi.stream(name)),
+			...([
+				["neon_decide", { state: "hi", questions: { ok: { type: "noul", instructions: "ok?" } } }],
+				["neon_embed", { input: "hi" }],
+				["neon_search", { query: "hi" }],
+			] as const).map(([name, params]) => () => pi.tool(name, params).then(() => undefined, (error: Error) => error.message)),
+		];
+		await pi.emit("before_agent_start", repo);
+		requests.length = 0;
+		for (const call of calls) expect(await call()).toMatch(/^Neon cap block for kaneo: .*\$1\.99/su);
+		expect(requests).toEqual([]);
+		await pi.emit("before_agent_start", other);
+		requests.length = 0;
+		for (const call of calls) expect(await call() ?? "").not.toContain("Neon cap block");
+		expect(requests.length).toBeGreaterThanOrEqual(calls.length);
+	});
+
+	it("resumes requests as soon as blocking is turned off", async () => {
+		balances["org-me"] = 100;
+		const pi = app();
+		await pi.emit("before_agent_start", other);
+		expect(await pi.stream("neon")).toContain("Neon cap block");
+		await pi.run("neon-cap-block", "off", other);
+		requests.length = 0;
+		expect(await pi.stream("neon")).not.toContain("Neon cap block");
+		expect(requests).toHaveLength(1);
 	});
 
 	it("repeats threshold alerts after switching organizations and clears a stale footer", async () => {

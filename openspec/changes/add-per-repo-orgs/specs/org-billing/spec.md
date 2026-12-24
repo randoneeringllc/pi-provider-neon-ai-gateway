@@ -45,4 +45,4 @@ Cap alerts, the footer percentage, and `/neon-cap-block` SHALL compare the activ
 
 #### Scenario: Linked organization is below the minimum balance
 - **WHEN** blocking is on and kaneo's balance is below $2
-- **THEN** turns are blocked in the linked repository and stay available where the default login has enough balance
+- **THEN** Neon model and tool requests are refused before they are sent in the linked repository, and stay available where the default login has enough balance

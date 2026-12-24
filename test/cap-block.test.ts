@@ -3,6 +3,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { setAgentDir, unsetAgentDir } from "./helpers/agent-dir.js";
+import { isRetryableAssistantError, type AssistantMessage } from "@earendil-works/pi-ai/compat";
+import { OrgRouter } from "../src/org-router.js";
 import { readCapBlockEnabled, registerNeonCapBlockCommand, registerNeonCapBlockGuard } from "../src/cap-block.js";
 
 function writeAuth(tempDir: string, extra: Record<string, unknown> = {}) {
@@ -52,34 +54,36 @@ describe("cap block guard", () => {
 
 	function setup(enabled = true) { writeAuth(tempDir, { capBlockEnabled: enabled }); }
 	function register() {
+		const router = new OrgRouter();
 		let handler: ((event: any, ctx: any) => Promise<any>) | undefined;
 		const pi = { on: vi.fn((_name: string, callback: typeof handler) => { handler = callback; }) };
-		registerNeonCapBlockGuard(pi as never);
-		return handler!;
+		registerNeonCapBlockGuard(pi as never, router);
+		return async () => {
+			expect(await handler!({}, {})).toBeUndefined();
+			return router.blockReason;
+		};
 	}
 
 	it("disabled guard does not fetch or block", async () => {
 		setup(false); globalThis.fetch = vi.fn() as typeof fetch;
-		expect(await register()({}, { ui: { notify: vi.fn() } })).toBeUndefined();
+		expect(await register()()).toBeUndefined();
 		expect(globalThis.fetch).not.toHaveBeenCalled();
 	});
 
 	it("enabled below local cap with healthy credit does not block", async () => {
 		setup(); globalThis.fetch = vi.fn(async (input) => new Response(JSON.stringify(String(input).includes("spending_limit") ? { spending_limit_cents: 10000 } : { balance_cents: 20000, as_of: "2026-09-22T00:00:00Z" }), { status: 200 })) as typeof fetch;
-		expect(await register()({}, { ui: { notify: vi.fn() } })).toBeUndefined();
+		expect(await register()()).toBeUndefined();
 	});
 
-	it("enabled at local cap blocks with documented message return", async () => {
+	it("enabled at local cap blocks requests and says how to turn it off", async () => {
 		setup();
 		const sessions = join(tempDir, "sessions");
 		writeFileSync(join(tempDir, "sessions.jsonl"), "");
 		mkdirSync(sessions, { recursive: true });
 		writeFileSync(join(sessions, "session.jsonl"), JSON.stringify({ type: "message", message: { provider: "neon", timestamp: Date.now(), usage: { cost: { total: 0.01 } } } }));
 		globalThis.fetch = vi.fn(async (input) => new Response(JSON.stringify(String(input).includes("spending_limit") ? { spending_limit_cents: 1 } : { balance_cents: 20000, as_of: "2026-09-22T00:00:00Z" }), { status: 200 })) as typeof fetch;
-		const result = await register()({}, { ui: { notify: vi.fn() } });
-		expect(result.message.customType).toBe("neon-cap-block");
-		expect(result.message.display).toBe(true);
-		expect(result.message.content).toContain("/neon-cap-block off");
+		const result = await register()();
+		expect(result).toContain("/neon-cap-block off");
 	});
 
 	it("blocks when recorded embedding spend reaches the local cap", async () => {
@@ -90,8 +94,8 @@ describe("cap block guard", () => {
 			role: "toolResult", toolName: "neon_embed", isError: false, timestamp: Date.now(), usage: { cost: { total: 0.02 } },
 		} }));
 		globalThis.fetch = vi.fn(async (input) => new Response(JSON.stringify(String(input).includes("spending_limit") ? { spending_limit_cents: 2 } : { balance_cents: 20000, as_of: "2026-09-22T00:00:00Z" }), { status: 200 })) as typeof fetch;
-		const result = await register()({}, { ui: { notify: vi.fn() } });
-		expect(result.message.content).toContain("local spend $0.02");
+		const result = await register()();
+		expect(result).toContain("local spend $0.02");
 	});
 
 	it("blocks when combined Neon and Anthropic spend reaches the local cap once", async () => {
@@ -103,10 +107,8 @@ describe("cap block guard", () => {
 			JSON.stringify({ type: "message", message: { provider: "neon-anthropic", timestamp: Date.now(), usage: { cost: { total: 0.01 } } } }),
 		].join("\n"));
 		globalThis.fetch = vi.fn(async (input) => new Response(JSON.stringify(String(input).includes("spending_limit") ? { spending_limit_cents: 2 } : { balance_cents: 20000, as_of: "2026-09-22T00:00:00Z" }), { status: 200 })) as typeof fetch;
-		const notifications: string[] = [];
-		const result = await register()({}, { ui: { notify: (message: string) => notifications.push(message) } });
-		expect(result.message.content).toContain("local spend $0.02");
-		expect(notifications).toHaveLength(1);
+		const result = await register()();
+		expect(result).toContain("local spend $0.02");
 	});
 
 	it("uses only the spending cap when balance is unavailable", async () => {
@@ -118,7 +120,7 @@ describe("cap block guard", () => {
 			if (String(input).includes("aigw_credits")) return new Response("missing", { status: 404 });
 			return new Response(JSON.stringify({ spending_limit_cents: 10000 }), { status: 200 });
 		}) as typeof fetch;
-		expect(await register()({}, { ui: { notify: vi.fn() } })).toBeUndefined();
+		expect(await register()()).toBeUndefined();
 	});
 
 	it("uses only the credit balance when cap is unavailable", async () => {
@@ -130,7 +132,7 @@ describe("cap block guard", () => {
 			if (String(input).includes("spending_limit")) return new Response("missing", { status: 404 });
 			return new Response(JSON.stringify({ balance_cents: 10000, as_of: "2026-09-22T00:00:00Z" }), { status: 200 });
 		}) as typeof fetch;
-		expect(await register()({}, { ui: { notify: vi.fn() } })).toBeUndefined();
+		expect(await register()()).toBeUndefined();
 	});
 
 	it.each([
@@ -141,6 +143,7 @@ describe("cap block guard", () => {
 		{ name: "allows high historical spend with healthy balance and no cap", capCents: null, balanceCents: 10000, spend: 500, reason: null },
 		{ name: "allows historical spend above healthy balance but below cap", capCents: 100000, balanceCents: 10000, spend: 500, reason: null },
 		{ name: "enforces cap with null balance", capCents: 10000, balanceCents: null, spend: 100, reason: "cap" },
+		{ name: "does not look like a retryable HTTP error at $500", capCents: 50000, balanceCents: null, spend: 500, reason: "cap" },
 		{ name: "enforces zero cap without balance", capCents: 0, balanceCents: null, spend: 0, reason: "cap" },
 		{ name: "allows below cap without balance", capCents: 10000, balanceCents: null, spend: 99, reason: null },
 		{ name: "enforces low credit without cap", capCents: null, balanceCents: 199, spend: 0, reason: "credit" },
@@ -167,28 +170,41 @@ describe("cap block guard", () => {
 			if (balanceCents === "offline") throw new Error("offline");
 			return new Response(JSON.stringify({ balance_cents: balanceCents, as_of: "2026-09-22T00:00:00Z" }), { status: 200 });
 		}) as typeof fetch;
-		const notifications: string[] = [];
-		const result = await register()({}, { ui: { notify: (message: string) => notifications.push(message) } });
+		const result = await register()();
 		if (reason === null) {
 			expect(result).toBeUndefined();
-			expect(notifications).toHaveLength(0);
 		} else {
-			expect(result?.message.customType).toBe("neon-cap-block");
-			expect(result?.message.display).toBe(true);
-			expect(result?.message.content).toContain("/neon-cap-block off");
-			expect(notifications).toEqual([result.message.content]);
+			expect(result).toContain("/neon-cap-block off");
+			expect(isRetryableAssistantError({ stopReason: "error", errorMessage: result } as AssistantMessage)).toBe(false);
 			if (reason === "credit") {
-				expect(result.message.content).toContain("below the $2.00 minimum");
-				expect(result.message.content).toContain("Add credits");
+				expect(result).toContain("below the $2.00 minimum");
+				expect(result).toContain("Add credits");
 			} else {
-				expect(result.message.content).toContain("local spend");
-				expect(result.message.content).toContain("local comparison cap");
+				expect(result).toContain("local spend");
+				expect(result).toContain("local comparison cap");
 			}
 		}
 	});
 
+	it("rechecks each turn and fails open after an earlier block", async () => {
+		setup();
+		const check = register();
+		let balance = 100;
+		globalThis.fetch = vi.fn(async (input) => {
+			if (balance < 0) throw new Error("offline");
+			return Response.json(String(input).includes("spending_limit") ? { spending_limit_cents: null } : { balance_cents: balance, as_of: "2026-09-22T00:00:00Z" });
+		}) as typeof fetch;
+		expect(await check()).toContain("$1.00");
+		balance = 5000;
+		expect(await check()).toBeUndefined();
+		balance = 100;
+		expect(await check()).toContain("$1.00");
+		balance = -1;
+		expect(await check()).toBeUndefined();
+	});
+
 	it("fails open when the API cannot verify the limit", async () => {
 		setup(); globalThis.fetch = vi.fn(async () => { throw new Error("offline"); }) as typeof fetch;
-		expect(await register()({}, { ui: { notify: vi.fn() } })).toBeUndefined();
+		expect(await register()()).toBeUndefined();
 	});
 });

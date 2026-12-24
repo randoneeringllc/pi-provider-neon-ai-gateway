@@ -35,7 +35,7 @@
 
 ## 6. Make cap blocking stop requests (separate PR, existing bug)
 
-- [ ] 6.1 Make `/neon-cap-block` refuse the request itself, because pi's `before_agent_start` hook can only add a message; verify with the real pi CLI that no gateway request leaves when the balance is below $2 or local spend has reached the cap
+- [x] 6.1 Make `/neon-cap-block` refuse the request itself, because pi's `before_agent_start` hook can only add a message; verify with the real pi CLI that no gateway request leaves when the balance is below $2 or local spend has reached the cap
 
 ## Workflow follow-up
 

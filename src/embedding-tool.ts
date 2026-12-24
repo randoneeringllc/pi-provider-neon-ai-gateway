@@ -39,7 +39,7 @@ export function registerNeonEmbeddingTool(pi: ExtensionAPI, router: OrgRouter = 
 			annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
 			async execute(_toolCallId, params, signal) {
 				if (!readEmbeddingEnabled()) throw new Error("Neon embeddings are disabled. Run /neon-embed enable to use this tool.");
-				const result = await withGatewayCredential(router.current(), readNeonDecisionCredential, (credential) =>
+				const result = await withGatewayCredential(router.forRequest(), readNeonDecisionCredential, (credential) =>
 					requestNeonEmbedding(params, { credential, signal }));
 				return { content: [{ type: "text", text: JSON.stringify(result) }], details: result, usage: embeddingUsage(result, params.model) };
 			},
